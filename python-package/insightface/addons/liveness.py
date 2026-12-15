@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import math
+from types import MappingProxyType
 
 import cv2
 import numpy as np
@@ -18,7 +19,16 @@ from skimage.transform import SimilarityTransform
 from ..model_zoo.model_zoo import PickableInferenceSession
 
 LOGGER = logging.getLogger(__name__)
-DEFAULT_THRESHOLD = 0.8
+LIVENESS_THRESHOLDS = MappingProxyType(
+    {"relaxed": 0.80, "standard": 0.95, "strict": 0.99}
+)
+DEFAULT_THRESHOLD_PRESET = "standard"
+# Keep the numeric constant available to callers that compare scores directly.
+DEFAULT_THRESHOLD = LIVENESS_THRESHOLDS[DEFAULT_THRESHOLD_PRESET]
+_THRESHOLD_ERROR = (
+    f"liveness_threshold must be one of {', '.join(LIVENESS_THRESHOLDS)} "
+    "or a number between 0 and 1"
+)
 MAX_OOB_RATIO = 0.30
 INPUT_SIZE = 80
 OUT_OF_BOUNDS_REASON = (
@@ -34,16 +44,19 @@ DESTINATION_LANDMARKS.setflags(write=False)
 
 
 def validate_threshold(value):
-    if isinstance(value, (bool, str, bytes)):
-        raise TypeError("liveness_threshold must be a number between 0 and 1")
+    """Resolve a named preset or a custom live-score threshold to a float."""
+    if isinstance(value, str):
+        if value not in LIVENESS_THRESHOLDS:
+            raise ValueError(_THRESHOLD_ERROR)
+        return LIVENESS_THRESHOLDS[value]
+    if isinstance(value, (bool, np.bool_, bytes)):
+        raise TypeError(_THRESHOLD_ERROR)
     try:
         threshold = float(value)
-    except (TypeError, ValueError) as error:
-        raise ValueError(
-            "liveness_threshold must be a number between 0 and 1"
-        ) from error
+    except (TypeError, ValueError, OverflowError) as error:
+        raise ValueError(_THRESHOLD_ERROR) from error
     if not math.isfinite(threshold) or not 0.0 <= threshold <= 1.0:
-        raise ValueError("liveness_threshold must be a number between 0 and 1")
+        raise ValueError(_THRESHOLD_ERROR)
     return threshold
 
 
@@ -62,6 +75,7 @@ def _input_rejected(oob_ratio):
 class Liveness:
     """Evaluate one detected face without running detection or recognition.
 
+    Set threshold to "relaxed", "standard" (default), "strict" or a number in [0, 1].
     A supplied session is reused, allowing applications to own its lifecycle.
     Excessive crop missing area returns input_rejected with an English reason.
     Invalid images or landmarks, failed alignment, incompatible models and
@@ -75,7 +89,7 @@ class Liveness:
         model_file,
         *,
         session=None,
-        threshold=DEFAULT_THRESHOLD,
+        threshold=DEFAULT_THRESHOLD_PRESET,
         providers=None,
         provider_options=None,
         sess_options=None,
@@ -188,7 +202,11 @@ class Liveness:
         score = float(scores[0])
         if not math.isfinite(score) or not 0.0 <= score <= 1.0:
             raise RuntimeError(f"Liveness model returned invalid probability: {score}")
-        return {"status": "ok", "is_live": score >= self.threshold, "live_score": score}
+        # Compare at model precision: float32(0.95) is just below Python's 0.95.
+        threshold = self.threshold
+        if scores.dtype == np.float32:
+            threshold = float(np.float32(threshold))
+        return {"status": "ok", "is_live": score >= threshold, "live_score": score}
 
     def get(self, image, face):
         face.liveness = self.predict(image, face.kps)

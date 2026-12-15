@@ -17,7 +17,7 @@ import numpy as np
 import onnxruntime
 
 from ..addons import ADDON_CATALOG, Liveness, ensure_addon
-from ..addons.liveness import DEFAULT_THRESHOLD, validate_threshold
+from ..addons.liveness import DEFAULT_THRESHOLD_PRESET, validate_threshold
 from ..model_zoo import model_zoo
 from ..model_zoo.onnxruntime_utils import get_default_providers
 from ..model_zoo.package_manifest import (
@@ -74,7 +74,7 @@ class FaceAnalysis:
         *,
         addons=None,
         liveness_mode="normal",
-        liveness_threshold=DEFAULT_THRESHOLD,
+        liveness_threshold=DEFAULT_THRESHOLD_PRESET,
         **kwargs,
     ):
         if addons is None:

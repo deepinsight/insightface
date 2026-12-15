@@ -19,7 +19,13 @@ RESULTS = [
 @pytest.fixture
 def setup_pipeline(monkeypatch, tmp_path, manifest_package_factory):
     def create(
-        mode=None, *, enabled=True, manifest=False, recognition=True, empty=False
+        mode=None,
+        *,
+        enabled=True,
+        manifest=False,
+        recognition=True,
+        empty=False,
+        **options,
     ):
         events = []
         loads = []
@@ -92,14 +98,34 @@ def setup_pipeline(monkeypatch, tmp_path, manifest_package_factory):
             root=tmp_path / "custom-root",
             allowed_modules=selected,
             addons=["liveness"] if enabled else None,
-            liveness_threshold=0.85,
             providers=["CPUExecutionProvider"],
             provider_options=[{}],
             **({} if mode is None else {"liveness_mode": mode}),
+            **options,
         )
         return analysis, events, loads
 
     return create
+
+
+@pytest.mark.parametrize(
+    "options,expected",
+    [
+        ({}, 0.95),
+        ({"liveness_threshold": "relaxed"}, 0.80),
+        ({"liveness_threshold": "standard"}, 0.95),
+        ({"liveness_threshold": "strict"}, 0.99),
+        ({"liveness_threshold": 0.8}, 0.8),
+        ({"liveness_threshold": 0.95}, 0.95),
+        ({"liveness_threshold": 0}, 0.0),
+        ({"liveness_threshold": 1}, 1.0),
+    ],
+)
+def test_threshold_resolves_before_addon_construction(setup_pipeline, options, expected):
+    analysis, _, loads = setup_pipeline(**options)
+    assert isinstance(analysis.liveness_threshold, float)
+    assert analysis.liveness_threshold == expected
+    assert loads[0][1]["threshold"] == expected
 
 
 @pytest.mark.parametrize("manifest", [False, True])
@@ -107,7 +133,9 @@ def setup_pipeline(monkeypatch, tmp_path, manifest_package_factory):
 def test_pipeline_retains_faces_and_gates_only_recognition(
     setup_pipeline, manifest, mode
 ):
-    analysis, events, loads = setup_pipeline(mode, manifest=manifest)
+    analysis, events, loads = setup_pipeline(
+        mode, manifest=manifest, liveness_threshold=0.85
+    )
     analysis.prepare(ctx_id=-1)
     faces = analysis.get(np.zeros((80, 80, 3), np.uint8))
     assert len(faces) == 3
@@ -176,9 +204,15 @@ def test_no_faces_does_not_run_liveness(setup_pipeline):
         ({"addons": ["liveness"], "liveness_mode": "off"}, ValueError),
         ({"liveness_mode": None}, ValueError),
         ({"liveness_mode": "invalid"}, ValueError),
+        ({"addons": ["liveness"], "liveness_threshold": "normal"}, ValueError),
+        ({"liveness_threshold": "0.95"}, ValueError),
         ({"liveness_threshold": -0.1}, ValueError),
+        ({"liveness_threshold": 1.1}, ValueError),
+        ({"liveness_threshold": 10**400}, ValueError),
         ({"liveness_threshold": float("nan")}, ValueError),
         ({"liveness_threshold": True}, TypeError),
+        ({"liveness_threshold": np.bool_(True)}, TypeError),
+        ({"liveness_threshold": b"strict"}, TypeError),
     ],
 )
 def test_invalid_config_fails_before_loading_or_downloading(monkeypatch, kwargs, error):
@@ -186,6 +220,7 @@ def test_invalid_config_fails_before_loading_or_downloading(monkeypatch, kwargs,
         pytest.fail("model loading must not start")
 
     monkeypatch.setattr(face_analysis, "ensure_available", fail)
+    monkeypatch.setattr(face_analysis, "ensure_addon", fail)
     with pytest.raises(error):
         FaceAnalysis(**kwargs)
 

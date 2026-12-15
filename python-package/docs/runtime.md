@@ -2,7 +2,7 @@
 
 [Back to the Python library](../README.md)
 
-InsightFace 2.1 uses ONNX Runtime for FaceAnalysis, ModelZoo, PersonAnalysis, PrivateFrame, and
+InsightFace uses ONNX Runtime for FaceAnalysis, ModelZoo, PersonAnalysis, PrivateFrame, and
 the desktop Evaluation Studio. This guide covers installation, execution
 provider selection, telemetry settings, and CoreML compilation caches. See
 the [model guide](model_zoo.md) for model packages and direct model loading.

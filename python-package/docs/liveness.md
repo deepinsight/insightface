@@ -22,7 +22,7 @@ app = FaceAnalysis(
     name="buffalo_l",
     addons=["liveness"],
     liveness_mode="normal",
-    liveness_threshold=0.8,
+    liveness_threshold="standard",
 )
 app.prepare(ctx_id=0)
 faces = app.get(image_bgr)
@@ -48,7 +48,26 @@ The three keyword-only options are:
 | --- | --- |
 | `addons=["liveness"]` | Select the liveness addon independently of `allowed_modules`. Omit it or use `addons=[]` to disable liveness: no addon download, loading or inference, and existing recognition behavior is unchanged. |
 | `liveness_mode` | `normal` (default): recognize only faces whose liveness result is `True`. `observe`: run liveness and continue recognition regardless of its classification or input rejection. This option only takes effect when the liveness addon is selected. |
-| `liveness_threshold` | Live-score threshold in `[0, 1]`, default `0.8`; equality passes. |
+| `liveness_threshold` | Minimum live score. Accepts a preset (default `"standard"`) or a number in `[0, 1]`. |
+
+### Choosing a threshold
+
+| `liveness_threshold` | Minimum live score |
+| --- | --- |
+| `"relaxed"` | `0.80` |
+| `"standard"` (default) | `0.95` |
+| `"strict"` | `0.99` |
+
+**Upgrading from the previous default of `0.80`** changes which faces pass.
+For example, a score of `0.90` now fails by default, so `normal` mode skips
+recognition for that face. To keep the previous behavior, set
+`liveness_threshold="relaxed"` or `liveness_threshold=0.80`.
+
+For a custom cutoff, pass a number such as `liveness_threshold=0.975`.
+The standalone `insightface.addons.Liveness` class accepts the same presets
+and numbers through its `threshold` argument, with the same default.
+Both modes use `live_score >= threshold` at the model's float32 precision,
+so a score equal to the threshold passes.
 
 ## Download and offline installation
 
@@ -109,6 +128,5 @@ more than 30% missing source area, and fills accepted crop borders by replicatio
 The model receives RGB float32 NCHW pixels divided by 255 and directly outputs a
 live probability. The model's alignment is separate from ArcFace alignment.
 
-Scores can differ across execution providers; validate the operating threshold
-with the provider used in deployment. The initial threshold and crop gate are
-integration defaults, not a production accuracy guarantee.
+Scores can differ across execution providers. Validate your chosen threshold
+on representative data with the provider you use in deployment.

@@ -10,6 +10,7 @@ def test_main_window_smoke(tmp_path):
     from PySide6.QtCore import QEvent, QUrl, Qt
     from PySide6.QtWidgets import QAbstractItemView, QApplication, QLabel, QPushButton
 
+    from insightface import __version__
     from insightface.gui.app import StudioContext, configure_qt_plugin_paths
     from insightface.gui.core.config import AppConfig
     from insightface.gui.core.face_engine import FaceEngine
@@ -27,7 +28,7 @@ def test_main_window_smoke(tmp_path):
     assert app.applicationName() == "InsightFace Evaluation Studio"
     assert app.organizationName() == "InsightFace"
     assert app.organizationDomain() == "insightface.ai"
-    assert app.applicationVersion() == "2.1"
+    assert app.applicationVersion() == __version__
     assert APP_ID == "ai.insightface.evaluationstudio"
     assert APP_PROCESS_NAME == "InsightFace Evaluation Studio"
     assert app_icon_path().exists()

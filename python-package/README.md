@@ -1,4 +1,4 @@
-# InsightFace Python Library 2.1
+# InsightFace Python Library 2.2
 
 InsightFace provides face detection, recognition, alignment, and attributes
 through Python and ONNX Runtime. Optional features include RGB liveness,
@@ -11,8 +11,11 @@ The library code is released under the **MIT License**, for academic and
 commercial use. **The pretrained models provided with this library are for
 non-commercial research only**, whether downloaded automatically or manually.
 
-## What's new in 2.0
+## What's new
 
+- **[Liveness update (2.2)](#optional-liveness-addon)** raises the default
+  threshold from `0.80` to `0.95`. Set `liveness_threshold="relaxed"` to keep
+  the previous cutoff.
 - **[PersonAnalysis update (2.1)](#personanalysis):** find bodies and faces,
   compare them with registered references, and get matching person IDs. Use
   `get()` to extract features, `match()` to compare them, and optional `update()`
@@ -20,8 +23,6 @@ non-commercial research only**, whether downloaded automatically or manually.
   still works when body detection misses someone. Choose `cheetah_s` or
   `cheetah_l` on CPU or NVIDIA CUDA, or try the GUI workflow with local
   video, a local camera or RTSP and reference photos you can drag into the page.
-- **[Liveness update](#optional-liveness-addon):** optional RGB liveness before
-  recognition, configurable recognition gating, and per-face results.
 - **[PrivateFrame update](#privateframe):** local video face blur/mosaic,
   reference-photo selection, editable analysis JSON, and desktop, CLI, and
   Python API workflows. See the [full guide](https://github.com/deepinsight/insightface/blob/master/python-package/insightface/app/privateframe/README.md).
@@ -235,14 +236,17 @@ for face in app.get(image):
 ```
 
 The addon downloads automatically if missing and is verified before loading.
-Its default path is `~/.insightface/addons/liveness.onnx`; enabling it does not
-require changing the base model package.
+Its default path is `~/.insightface/addons/liveness.onnx`. You can keep the
+same base model package. Omitting `addons=["liveness"]` disables addon
+downloading, loading, and inference.
+
+The default `liveness_threshold="standard"` raises the minimum live score
+from `0.80` to `0.95`. Use `"relaxed"` to keep the previous threshold or
+`"strict"` for `0.99`. You can also pass a number in `[0, 1]`.
 
 The default `liveness_mode="normal"` keeps detected faces in the results but
 skips recognition for faces that fail liveness or have rejected input.
 `liveness_mode="observe"` continues recognition regardless of that result.
-The default live-score threshold is `0.8`. Omitting `addons=["liveness"]`
-disables addon downloading, loading, and inference.
 
 See the [liveness guide](https://github.com/deepinsight/insightface/blob/master/python-package/docs/liveness.md)
 for options, result fields, input rejection, offline setup, and error handling.
@@ -283,5 +287,4 @@ MIT license.
 ## Change Log
 
 See the [complete change log](https://github.com/deepinsight/insightface/blob/master/python-package/CHANGELOG.md)
-for the PersonAnalysis update in 2.1, the September 10, 2026 release,
-and earlier versions.
+for the liveness presets in 2.2, PersonAnalysis in 2.1, and earlier releases.

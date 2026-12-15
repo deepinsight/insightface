@@ -51,6 +51,8 @@ Both manual-downloading models from our github repo and auto-downloading models 
 
 ## ChangeLogs
 
+**`2026-12-15`** `InsightFace 2.2` [Python liveness](python-package/docs/liveness.md#choosing-a-threshold) now defaults to `standard` (0.95). Use `relaxed` (0.80) for the previous threshold or `strict` (0.99).
+
 **`2026-10-03`** `InsightFace 2.1` **PersonAnalysis update:** Add person detection, face recognition and body ReID with separate `get()`, `match()` and optional `update()` calls. Support `cheetah_s` / `cheetah_l` on CPU or CUDA with automatic model downloads, plus a GUI workflow for local videos, webcams and RTSP with analysis-rate controls and advanced settings. See the [Python package](python-package/README.md) and [full change log](python-package/CHANGELOG.md).
 
 **`2026-09-09`** `InsightFace 2.0` **Liveness update:** Add the optional RGB liveness addon, `normal`/`observe` modes, per-face scores and input-rejection reasons, plus Server Web model installation and activation. See [Python usage](python-package/README.md#optional-liveness-addon) and [Server usage](server/docs/user-guide.md#optional-liveness-addon).

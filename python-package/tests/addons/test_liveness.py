@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from insightface.addons.liveness import (
+    DEFAULT_THRESHOLD,
     DESTINATION_LANDMARKS,
     OUT_OF_BOUNDS_REASON,
     Liveness,
@@ -40,8 +41,13 @@ def image():
     return np.broadcast_to(np.array([10, 50, 240], dtype=np.uint8), (80, 80, 3)).copy()
 
 
+def test_default_threshold_remains_a_numeric_cutoff():
+    assert DEFAULT_THRESHOLD == 0.95
+    assert Liveness("unused.onnx", session=Session()).threshold == DEFAULT_THRESHOLD
+
+
 @pytest.mark.parametrize(
-    "score,expected", [(0.0, False), (0.79999, False), (0.8, True), (1.0, True)]
+    "score,expected", [(0.0, False), (0.8, False), (0.95, True), (1.0, True)]
 )
 def test_score_contract_and_rgb_division_without_second_softmax(score, expected):
     session = Session(score)
@@ -54,6 +60,35 @@ def test_score_contract_and_rgb_division_without_second_softmax(score, expected)
     assert tensor.dtype == np.float32
     assert tensor.flags.c_contiguous
     np.testing.assert_allclose(tensor[0, :, 40, 40], np.array([240, 50, 10]) / 255)
+
+
+@pytest.mark.parametrize(
+    "options,expected",
+    [
+        ({}, 0.95),
+        ({"threshold": "relaxed"}, 0.80),
+        ({"threshold": "standard"}, 0.95),
+        ({"threshold": "strict"}, 0.99),
+        ({"threshold": 0.80}, 0.80),
+        ({"threshold": 0.95}, 0.95),
+        ({"threshold": 0.975}, 0.975),
+    ],
+)
+def test_float32_score_at_and_around_threshold(options, expected):
+    # The ONNX output is float32, where 0.95 rounds below Python's float 0.95.
+    boundary = np.float32(expected)
+    session = Session(boundary)
+    model = Liveness("unused.onnx", session=session, **options)
+    assert model.threshold == expected
+    for score, is_live in (
+        (np.nextafter(boundary, np.float32(0)), False),
+        (boundary, True),
+        (np.nextafter(boundary, np.float32(1)), True),
+    ):
+        session.output[0] = score
+        result = model.predict(image(), DESTINATION_LANDMARKS)
+        assert result["is_live"] is is_live
+        assert result["live_score"] == float(score)
 
 
 @pytest.mark.parametrize("shift,accepted", [(23, True), (25, False), (80, False)])

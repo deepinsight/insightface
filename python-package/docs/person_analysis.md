@@ -6,7 +6,7 @@ PersonAnalysis finds bodies and faces in video frames or photos, extracts featur
 
 A **feature** is a list of numbers produced by a model to compare how similar two images are. You supply the images; you do not need to enter or interpret those numbers yourself.
 
-**This guide applies to InsightFace 2.1.**
+**This guide applies to InsightFace 2.1 and 2.2.**
 
 Start with the [video example](#4-run-your-first-example), then use the
 [result fields](#5-read-the-output-and-access-features),
@@ -24,7 +24,7 @@ Start with these three operations:
 
 The **reference library** means the face and body features kept in memory by the current `PersonAnalysis` object. The SDK does not manage a database, tracks, automatic anonymous identities, or historical events. The examples or your application handle reading video and drawing boxes.
 
-## 1. Install InsightFace 2.1
+## 1. Install InsightFace
 
 Use Python 3.10 or newer. Install or upgrade the package with pip:
 

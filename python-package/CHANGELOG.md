@@ -3,6 +3,18 @@
 Release history for the InsightFace Python Library. See the
 [package README](README.md) for installation and quick starts.
 
+## [2.2] - 2026-12-15
+
+### Liveness
+
+- Raise the default live-score threshold from `0.80` to `0.95` for the optional
+  liveness addon. In `normal` mode, faces scoring below the new threshold
+  skip recognition. Set `liveness_threshold="relaxed"` or `0.80` to keep the
+  previous cutoff.
+- Support `"relaxed"` (0.80), `"standard"` (0.95) and `"strict"` (0.99) alongside
+  custom numbers in `[0, 1]` in both `FaceAnalysis` and `Liveness`. Compare
+  scores and thresholds at the model's float32 precision so equality passes.
+
 ## [2.1] - 2026-10-03
 
 ### PersonAnalysis

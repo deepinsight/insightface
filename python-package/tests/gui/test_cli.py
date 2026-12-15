@@ -7,12 +7,12 @@ def test_cli_import_and_version(capsys):
     import insightface
     import insightface.gui
 
-    assert insightface.__version__ == "2.1"
-    assert insightface.gui.__version__ == "2.1"
+    assert insightface.__version__ == "2.2"
+    assert insightface.gui.__version__ == insightface.__version__
     assert main(["--version"]) == 0
     out = capsys.readouterr().out
-    assert "InsightFace Evaluation Studio 2.1" in out
-    assert "insightface 2.1" in out
+    assert f"InsightFace Evaluation Studio {insightface.__version__}" in out
+    assert f"insightface {insightface.__version__}" in out
 
 
 def test_insightface_cli_import_does_not_require_mxnet():

@@ -27,7 +27,8 @@ class _Model:
 
 
 def test_constructor_preserves_positional_arguments_and_adds_keyword_only_addons():
-    assert list(inspect.signature(FaceAnalysis).parameters) == [
+    parameters = inspect.signature(FaceAnalysis).parameters
+    assert list(parameters) == [
         "name",
         "root",
         "allowed_modules",
@@ -37,8 +38,9 @@ def test_constructor_preserves_positional_arguments_and_adds_keyword_only_addons
         "kwargs",
     ]
     for name in ("addons", "liveness_mode", "liveness_threshold"):
-        assert inspect.signature(FaceAnalysis).parameters[name].kind == inspect.Parameter.KEYWORD_ONLY
-    assert inspect.signature(FaceAnalysis).parameters["liveness_mode"].default == "normal"
+        assert parameters[name].kind == inspect.Parameter.KEYWORD_ONLY
+    assert parameters["liveness_mode"].default == "normal"
+    assert parameters["liveness_threshold"].default == "standard"
 
 
 def test_manifest_coreml_enables_managed_cache_without_public_api_change(
