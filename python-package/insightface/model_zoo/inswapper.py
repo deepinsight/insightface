@@ -14,6 +14,7 @@ class INSwapper():
     def __init__(self, model_file=None, session=None):
         self.model_file = model_file
         self.session = session
+        self.taskname = 'inswapper'
         model = onnx.load(self.model_file)
         graph = model.graph
         self.emap = numpy_helper.to_array(graph.initializer[-1])

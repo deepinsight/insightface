@@ -135,26 +135,35 @@ class FaceAnalysis:
             model = model_zoo.get_model(onnx_file, **kwargs)
             if model is None:
                 logger.debug("model not recognized: %s", onnx_file)
-            elif allowed_modules is not None and model.taskname not in allowed_modules:
-                logger.debug("model ignore: %s %s", onnx_file, model.taskname)
+                continue
+            taskname = getattr(model, "taskname", None)
+            if taskname is None:
+                logger.debug("model ignore: %s", onnx_file)
                 del model
-            elif model.taskname not in self.models and (
-                allowed_modules is None or model.taskname in allowed_modules
+            elif (
+                allowed_modules is not None and taskname not in allowed_modules
+            ) or (
+                allowed_modules is None and taskname == "inswapper"
+            ):
+                logger.debug("model ignore: %s %s", onnx_file, taskname)
+                del model
+            elif taskname not in self.models and (
+                allowed_modules is None or taskname in allowed_modules
             ):
                 logger.debug(
                     "find model: %s %s %s %s %s",
                     onnx_file,
-                    model.taskname,
+                    taskname,
                     model.input_shape,
                     model.input_mean,
                     model.input_std,
                 )
-                self.models[model.taskname] = model
+                self.models[taskname] = model
             else:
                 logger.debug(
                     "duplicated model task type, ignore: %s %s",
                     onnx_file,
-                    model.taskname,
+                    taskname,
                 )
                 del model
         assert "detection" in self.models
