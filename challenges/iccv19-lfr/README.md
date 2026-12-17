@@ -79,7 +79,7 @@ You can also check the verification performance during training time on LFW,CFP_
 
 **Evaluation:**
 
-Final ranking is determined by the TAR under 1:1 protocal only, for all valid submissions. 
+Final ranking is determined by the TAR under 1:1 protocol only, for all valid submissions. 
 
 For image testset, we evaluate the TAR under FAR@e-8 while we choose the TAR under FAR@e-4 for video testset.
 

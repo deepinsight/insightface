@@ -197,7 +197,7 @@ class COCOeval:
 
     def computeOks(self, imgId, catId):
         p = self.params
-        # dimention here should be Nxm
+        # dimension here should be Nxm
         gts = self._gts[imgId, catId]
         dts = self._dts[imgId, catId]
         inds = np.argsort([-d['score'] for d in dts], kind='mergesort')
@@ -446,7 +446,7 @@ class COCOeval:
     def summarize(self):
         '''
         Compute and display summary metrics for evaluation results.
-        Note this functin can *only* be applied on the default parameter setting
+        Note this function can *only* be applied on the default parameter setting
         '''
         def _summarize(ap=1, iouThr=None, areaRng='all', maxDets=100):
             p = self.params
