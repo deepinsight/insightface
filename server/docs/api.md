@@ -148,13 +148,15 @@ In **System → Liveness**, choose **Download and enable after restart**. The Se
 [inference]
 addons = ["liveness"]
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
 [addons]
 auto_download = ["liveness"]
 ```
+
+Set `liveness_threshold` to `"relaxed"` (0.80), `"standard"` (0.95, the default if omitted), `"strict"` (0.99) or a number in `[0, 1]`, such as `0.975`. Restart Server after editing `server.toml`. `GET /v1/system` returns the effective number in `safe_config.liveness_threshold`. Server compares scores and thresholds at float32 precision, so equality passes.
 
 `inference.addons` controls runtime use; `addons.auto_download` independently controls installation. Setting the latter to `["liveness"]` installs the addon alongside any supported base package, including a cached base package. Server startup never downloads models. Installer and Server read the same configuration file.
 

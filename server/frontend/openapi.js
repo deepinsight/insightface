@@ -1,4 +1,4 @@
-import { initializeI18n, t, translateTree } from "./i18n.mjs?v=0.3.1-r1";
+import { initializeI18n, t, translateTree } from "./i18n.mjs?v=0.3.2-r1";
 
 const operationsRoot = document.querySelector("#operations");
 const navigationRoot = document.querySelector("#operation-nav");

@@ -53,13 +53,15 @@ Em **Sistema → Detecção de vivacidade**, descarregue o modelo e ative-o para
 [inference]
 addons = ["liveness"]
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
 [addons]
 auto_download = ["liveness"]
 ```
+
+`liveness_threshold` aceita `"relaxed"` (0.80), `"standard"` (0.95 por predefinição se omitir a chave), `"strict"` (0.99) ou um número no intervalo `[0, 1]`, como `0.975`. Reinicie o servidor depois de editar `server.toml`. `GET /v1/system` devolve o valor numérico em vigor em `safe_config.liveness_threshold`. A comparação usa a precisão float32 do modelo. Se a pontuação for igual ao limiar, a prova é bem-sucedida.
 
 ### Instalação do modelo e arranque
 

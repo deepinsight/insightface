@@ -22,18 +22,19 @@ Infrastruktur. Bilder, Embeddings, Modelle und Indizes können im eigenen Netz
 bleiben. Er ist **kein** AWS-kompatibler Ersatz und implementiert weder SigV4,
 IAM, Region noch AWS-Ressourcensemantik.
 
-Aktuelle Version: **0.3.1**, Linux x86_64.
+Aktuelle Version: **0.3.2**, Linux x86_64.
 
 | Laufzeit | Image |
 | --- | --- |
-| CPU | `ghcr.io/deepinsight/insightface-server:0.3.1-cpu` |
-| NVIDIA GPU | `ghcr.io/deepinsight/insightface-server:0.3.1-cuda12` |
+| CPU | `ghcr.io/deepinsight/insightface-server:0.3.2-cpu` |
+| NVIDIA GPU | `ghcr.io/deepinsight/insightface-server:0.3.2-cuda12` |
 
 Die beweglichen Tags `cpu` und `cuda12` bezeichnen die neueste stabile Version
 der jeweiligen Laufzeitfamilie. Ein mehrdeutiges `latest` gibt es nicht. Siehe
 [Maintainer Guide — English](docs/maintainer-guide.md) für die Release-Regeln.
 
-**Neuerungen und Upgrade auf 0.3.1:** Server und Modellinstaller laufen als root; ein einziges schreibbares Modell-Mount ersetzt das separate Addon-Mount. Compose erstellt das Modellverzeichnis bei Bedarf, ohne manuelle UID/GID- oder Rechtekonfiguration. Aktualisieren Sie auch Compose-Dateien und eigene Overrides; behalten Sie die vorhandenen Modell-, Konfigurations- und Datenpfade. Siehe [Upgrade-Anleitung](docs/user-guide.de.md#upgrade-auf-031).
+**Lebenderkennung in 0.3.2** unterstützt `"relaxed"` (0.80), `"standard"` (0.95) und `"strict"` (0.99). Fehlt `liveness_threshold`, steigt der Standardwert von `0.80` auf `0.95`. Bereits eingetragene Zahlenwerte bleiben gültig.
+[Upgrade-Anleitung](docs/user-guide.de.md#upgrade-auf-032)
 
 Seit 0.3.0 werden `raccoon_s`, `raccoon_l`, ihre Modell-Manifeste, optionale Liveness mit Web-Installation und BMP-Eingaben unterstützt. Seitdem enthalten API- und SDK-Ergebnisse kein `model_version` mehr. Liveness bleibt bis zur Aktivierung ausgeschaltet.
 

@@ -53,13 +53,15 @@ Unter **System → Lebenderkennung** können Sie das Modell herunterladen und f�
 [inference]
 addons = ["liveness"]
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
 [addons]
 auto_download = ["liveness"]
 ```
+
+Für `liveness_threshold` können Sie `"relaxed"` (0.80), `"standard"` (0.95, Vorgabe bei fehlendem Eintrag), `"strict"` (0.99) oder eine Zahl im Bereich `[0, 1]` wie `0.975` angeben. Starten Sie den Server nach Änderungen an `server.toml` neu. `GET /v1/system` gibt den wirksamen Wert in `safe_config.liveness_threshold` als Zahl zurück. Der Vergleich erfolgt mit der float32-Genauigkeit des Modells. Gleichheit genügt für eine positive Bewertung.
 
 ### Modellinstallation und Start
 

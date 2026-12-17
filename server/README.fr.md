@@ -21,18 +21,19 @@ images, embeddings, modèles et index peuvent rester dans votre réseau. Ce n’
 pas un remplacement compatible AWS et il n’implémente ni SigV4, IAM, Region, ni
 la sémantique des ressources AWS.
 
-Version actuelle : **0.3.1**, Linux x86_64.
+Version actuelle : **0.3.2**, Linux x86_64.
 
 | Environnement | Image |
 | --- | --- |
-| CPU | `ghcr.io/deepinsight/insightface-server:0.3.1-cpu` |
-| GPU NVIDIA | `ghcr.io/deepinsight/insightface-server:0.3.1-cuda12` |
+| CPU | `ghcr.io/deepinsight/insightface-server:0.3.2-cpu` |
+| GPU NVIDIA | `ghcr.io/deepinsight/insightface-server:0.3.2-cuda12` |
 
 Les tags mobiles `cpu` et `cuda12` désignent la dernière version stable de
 chaque famille. Aucun tag ambigu `latest` n’est fourni. Voir le
 [Maintainer Guide — English](docs/maintainer-guide.md) pour la politique.
 
-**Nouveautés et mise à niveau vers 0.3.1 :** Server et l’installateur s’exécutent en root ; un seul montage de modèles en écriture remplace le montage séparé des addons. Compose crée le répertoire si nécessaire, sans configuration manuelle des UID/GID ou permissions. Mettez aussi à jour les fichiers Compose et vos surcharges en conservant les chemins des modèles, de la configuration et des données. Consultez la [procédure de mise à niveau](docs/user-guide.fr.md#mise-à-niveau-vers-031).
+**La détection du vivant en 0.3.2** accepte `"relaxed"` (0.80), `"standard"` (0.95) et `"strict"` (0.99). En l’absence de `liveness_threshold`, la valeur par défaut passe de `0.80` à `0.95`. Les valeurs numériques déjà configurées sont conservées.
+[Procédure de mise à niveau](docs/user-guide.fr.md#mise-à-niveau-vers-032)
 
 Depuis 0.3.0, `raccoon_s`, `raccoon_l`, leurs manifestes, la détection du vivant facultative avec installation Web et les images BMP sont pris en charge. Depuis cette version, les résultats API et SDK omettent `model_version`. La détection du vivant reste désactivée tant qu’elle n’est pas activée.
 

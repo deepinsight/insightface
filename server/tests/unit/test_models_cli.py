@@ -190,10 +190,14 @@ def liveness_install(tmp_path, monkeypatch):
     return config, root, events, argv
 
 
-def test_enable_liveness_installs_verifies_preserves_config_and_reuses_cache(liveness_install, capsys):
+@pytest.mark.parametrize("literal,expected", [("0.91", 0.91), ('"relaxed"', 0.80)])
+def test_enable_liveness_installs_verifies_preserves_config_and_reuses_cache(
+    liveness_install, capsys, literal, expected
+):
     from insightface_server.config import load_server_config
 
     config, root, events, argv = liveness_install
+    config.write_text(config.read_text().replace("0.91", literal))
     assert models_cli.main([*argv, "--enable-liveness"]) == 0
     result = capsys.readouterr()
     assert "Liveness is installed and configured for the next Server start." in result.out
@@ -202,7 +206,8 @@ def test_enable_liveness_installs_verifies_preserves_config_and_reuses_cache(liv
     assert events == ["base", "download"]
     saved = load_server_config(config)
     assert saved.addons == saved.auto_download_addons == ("liveness",)
-    assert saved.liveness_mode == "observe" and saved.liveness_threshold == 0.91
+    assert saved.liveness_mode == "observe" and saved.liveness_threshold == expected
+    assert f"liveness_threshold={literal}" in config.read_text()
     assert saved.detection.threshold == 0.63
     assert "# Keep this operator comment" in config.read_text()
     assert "# runtime addons" in config.read_text() and "# installer addons" in config.read_text()

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "insightface-server"
-version = "0.3.1"
+version = "0.3.2"
 description = "Simple self-hosted InsightFace REST API and management UI"
 readme = "README.md"
 requires-python = ">=3.11,<3.12"

@@ -18,21 +18,18 @@ InsightFace Server 面向常见的人脸识别流程，是比 AWS Rekognition �
 更注重数据隐私的自托管方案。图片、特征、模型和索引都可以留在自己的网络内。
 它**不是** AWS 兼容替代品，不实现 SigV4、IAM、Region 或 AWS 资源语义。
 
-当前版本：**0.3.1**，Linux x86_64。
+当前版本：**0.3.2**，Linux x86_64。
 
 | 运行环境 | 镜像 |
 | --- | --- |
-| CPU | `ghcr.io/deepinsight/insightface-server:0.3.1-cpu` |
-| NVIDIA GPU | `ghcr.io/deepinsight/insightface-server:0.3.1-cuda12` |
+| CPU | `ghcr.io/deepinsight/insightface-server:0.3.2-cpu` |
+| NVIDIA GPU | `ghcr.io/deepinsight/insightface-server:0.3.2-cuda12` |
 
 滚动标签 `cpu` 和 `cuda12` 分别指向对应运行环境的最新稳定版本，不提供含义模糊的
 `latest`。发布规则见[维护者指南（仅英文）](docs/maintainer-guide.md)。
 
-**0.3.1 部署更新：**Server 和模型安装器统一以 root 运行，模型使用单个可写挂载，
-下载 addon 时自动创建子目录，无需设置宿主机 UID/GID 或共享组。升级时需要同时更新
-Compose 和镜像标签，保留已有模型、配置和数据。自 0.3.0 起已支持 Raccoon 模型描述文件、
-可选活体和 BMP 输入，API/SDK 结果不再包含 `model_version`。
-详见[升级步骤](docs/user-guide.zh-CN.md#升级到-031)。
+**0.3.2 活体阈值**支持 `"relaxed"`（0.80）、`"standard"`（0.95）和 `"strict"`（0.99）。省略 `liveness_threshold` 时，默认值由 `0.80` 提高到 `0.95`。已配置的数值继续生效。
+[升级步骤](docs/user-guide.zh-CN.md#升级到-032)
 
 ![InsightFace Server 英文仪表盘](docs/images/customer/dashboard-en.jpg)
 

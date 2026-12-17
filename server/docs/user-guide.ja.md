@@ -65,13 +65,15 @@ Server を先に起動する必要はありません。新規環境では次の 
 [inference]
 addons = ["liveness"]
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
 [addons]
 auto_download = ["liveness"]
 ```
+
+`liveness_threshold` には `"relaxed"`（0.80）、`"standard"`（0.95、省略時の既定値）、`"strict"`（0.99）、または `0.975` など `[0, 1]` の範囲の数値を指定できます。`server.toml` を編集したら Server を再起動してください。生体検知が有効な場合、**システム** に適用中のしきい値と対応するプリセットが表示されます。それ以外の値はカスタムとして表示されます。
 
 ### モデルのインストールと起動
 
@@ -229,7 +231,7 @@ docker compose -f server/deploy/compose.cpu.yml \
 [inference]
 addons = []
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
@@ -279,12 +281,14 @@ make -C server build-cuda12
 ファイルを変更した場合は、再ビルドと検証が必要です。
 
 ローカルイメージを使う Compose 操作には `--pull never` を付けます。公開固定 Tag は
-`0.3.1-cpu` と `0.3.1-cuda12`、移動 Tag は `cpu` と `cuda12` で、`latest` は
+`0.3.2-cpu` と `0.3.2-cuda12`、移動 Tag は `cpu` と `cuda12` で、`latest` は
 ありません。アップグレード前に書き込みを止め、SQLite-safe な方法で `/data` と
 crop を一緒にバックアップしてください。`docker compose down -v` は Volume を
 削除するため使わないでください。
 
-### 0.3.1 へのアップグレード
+### 0.3.2 へのアップグレード
+
+**更新前に生体検知のしきい値を確認してください。** `liveness_threshold` を省略した場合、既定値が `0.80` から `0.95` に上がります。指定済みの数値は維持されます。以前の既定値を使う場合は `liveness_threshold = 0.80` と設定します。0.3.1 に戻す際は、先にプリセット名を対応する数値に置き換えてください。
 
 0.3.1 は Docker デプロイを簡素化します。両サービスを root と Docker 既定の
 capabilities で実行し、単一の書き込み可能なモデルマウントを共有します。モデルルートが
@@ -293,14 +297,16 @@ capabilities で実行し、単一の書き込み可能なモデルマウント�
 
 0.3.0 から `raccoon_s`、`raccoon_l` とそのモデル記述、生体検知、Web addon
 インストール、BMP 入力に対応しています。Server は Raccoon の検出・認識モデルを使い、
-verifier はロードしません。0.3.1 でこれらの機能や API 応答の契約は変わりません。
+verifier はロードしません。0.3.2 でも API の応答形式は変わりません。
 
 **1.** `server/config/server.toml` の設定とデプロイ環境固有の上書き設定を保持し、Server の
-ソースと Compose ファイルを 0.3.1 に更新します。既存のモデルパス、`/data` の
+ソースと Compose ファイルを 0.3.2 に更新します。既存のモデルパス、`/data` の
 ボリューム名、顔画像の保存先、ポート、API キー設定を維持してください。独自の
 Compose ファイルを使う場合は、`server` と `models` 両サービスのイメージを環境に
-合わせて `0.3.1-cpu` または `0.3.1-cuda12` に更新します。以下のコマンドにも、
+合わせて `0.3.2-cpu` または `0.3.2-cuda12` に更新します。以下のコマンドにも、
 普段と同じ Compose ファイル、上書き設定、プロジェクト名を適用してください。
+
+**0.3.1 より前のバージョンから更新する場合**
 
 イメージタグの変更だけでは不十分です。独自の Compose と上書きファイルも更新し、
 両サービスを `user: "0:0"` に設定して、`cap_drop: [ALL]` と旧 UID/GID・共有グループ
@@ -330,13 +336,13 @@ docker compose -f server/deploy/compose.cuda12.yml up -d --no-build --force-recr
 curl -fsS http://127.0.0.1:18098/v1/health
 ```
 
-ローカルでビルドする場合は、先に 0.3.1 のイメージをビルドし、取得する代わりに
+ローカルでビルドする場合は、先に 0.3.2 のイメージをビルドし、取得する代わりに
 `up -d --no-build --pull never --force-recreate server` を使います。
 `docker compose restart` だけでは新しいイメージへの切り替えやマウント変更は
 適用されません。
 
 **3.** 起動時にデータベースの移行が自動で適用されます。`/v1/health` が `ready` と
-バージョン `0.3.1` を返すまで待ち、**システム**でモデルと実行プロバイダーが
+バージョン `0.3.2` を返すまで待ち、**システム**でモデルと実行プロバイダーが
 想定どおりか確認します。既存の Collection と人物が残っていることを確かめ、
 既知の画像で検索してください。同じモデルと特徴量の契約を維持する場合、サンプル、
 特徴量、Collection の契約 ID は保持され、再登録は不要です。
@@ -348,7 +354,7 @@ Server は起動時にモデルをダウンロードしません。有効にす�
 [Web ダウンロードのマウントと権限](#web-ダウンロードのマウントと権限)を準備し、
 **システム → 生体検知 → ダウンロードして再起動後に有効化** を選びます。
 モデルのインストールと設定保存が成功してから、Server を手動で再起動してください。
-既定値は `normal`、しきい値 `0.8`、`liveness_on_registration=false` です。
+既定値は `normal`、しきい値 `"standard"`（0.95）、`liveness_on_registration=false` です。
 モデルの保存先は `<models_dir>/addons/liveness.onnx` です。
 
 **Raccoon の導入は別のモデル変更です。** Server を更新しても、現在のモデルパッケージは
@@ -361,7 +367,7 @@ Server は起動時にモデルをダウンロードしません。有効にす�
 **0.3.0 以降の API と SDK の互換性:** モデル、Collection、FaceSample の結果には `model_version` が
 含まれなくなります。モデルは `model_id`、Collection の互換性は `embedding_contract_id` で
 識別します。削除されたフィールドを必須とするクライアントを修正し、同梱の Python クライアントを
-更新する場合は SDK `0.3.1` を使ってください。生体検知を実行した場合、`liveness` には
+更新する場合は SDK `0.3.2` を使ってください。生体検知を実行した場合、`liveness` には
 `status`、`is_live`、`live_score` の基本3項目が含まれ、`input_rejected` の場合だけ `reason` が追加されます。実行しなかった場合は `liveness` 自体を省略します。
 認識リクエストに生体検知を有効にする前に、[結果とエラーの扱い](#生体検知の結果)を確認してください。
 

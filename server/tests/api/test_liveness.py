@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from insightface_server import app as app_module
 from insightface_server.addons import LivenessUnavailable
 from insightface_server.api.responses import LivenessResult
+from insightface_server.config import load_server_config
 from insightface_server.errors import ApiError
 from insightface_server.inference.mock import MockInferenceEngine
 
@@ -25,7 +26,7 @@ INPUT_REJECTED = {
 def liveness_client(make_settings, monkeypatch):
     clients = []
 
-    def make(mode="normal", scope="both", result=None, on_registration=False):
+    def make(mode="normal", scope="both", result=None, on_registration=False, **options):
         state = {
             "result": result or {"status": "ok", "is_live": True, "live_score": 0.99},
             "fail": False,
@@ -54,6 +55,7 @@ def liveness_client(make_settings, monkeypatch):
             liveness_mode=mode,
             liveness_compare_scope=scope,
             liveness_on_registration=on_registration,
+            **options,
         )
         client = TestClient(app_module.create_app(settings))
         client.__enter__()
@@ -63,6 +65,20 @@ def liveness_client(make_settings, monkeypatch):
     yield make
     for client in clients:
         client.__exit__(None, None, None)
+
+
+@pytest.mark.parametrize(
+    "literal,expected",
+    [('"relaxed"', 0.80), ('"standard"', 0.95), ('"strict"', 0.99), ("0.975", 0.975)],
+)
+def test_system_reports_effective_numeric_threshold(liveness_client, tmp_path, literal, expected):
+    path = tmp_path / "server.toml"
+    path.write_text(f'[inference]\naddons=["liveness"]\nliveness_threshold={literal}\n')
+    config = load_server_config(path)
+    client, _ = liveness_client(config_file=path, liveness_threshold=config.liveness_threshold)
+    response = client.get("/v1/system")
+    assert response.status_code == 200
+    assert response.json()["safe_config"]["liveness_threshold"] == expected
 
 
 @pytest.mark.parametrize(

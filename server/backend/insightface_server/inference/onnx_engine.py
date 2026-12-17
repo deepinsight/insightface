@@ -18,6 +18,7 @@ from ..addons import LivenessUnavailable, addon_summary, require_installed_addon
 from ..config import (
     DEFAULT_DETECTOR_INPUT_SIZES,
     DEFAULT_DETECTOR_NMS_THRESHOLD,
+    DEFAULT_LIVENESS_THRESHOLD,
     DetectionProfile,
     default_inference_max_concurrency,
     normalize_detector_input_sizes,
@@ -237,7 +238,9 @@ class OnnxInsightFaceEngine:
             if "liveness" in _setting(settings, "addons", ()) else None
         )
         self._liveness_mode = _setting(settings, "liveness_mode", "normal")
-        self._liveness_threshold = _setting(settings, "liveness_threshold", 0.8)
+        self._liveness_threshold = _setting(
+            settings, "liveness_threshold", DEFAULT_LIVENESS_THRESHOLD
+        )
         self._liveness = None
         self._liveness_session = None
         self.bundle: ModelBundle = load_manifest(models_dir)

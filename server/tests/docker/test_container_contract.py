@@ -91,8 +91,8 @@ def test_offline_license_public_key_is_packaged_but_private_issuer_is_excluded()
 
 def test_compose_uses_one_writable_model_mount_and_persists_data() -> None:
     variants = {
-        "server/deploy/compose.cpu.yml": ("0.3.1-cpu", "18097"),
-        "server/deploy/compose.cuda12.yml": ("0.3.1-cuda12", "18098"),
+        "server/deploy/compose.cpu.yml": ("0.3.2-cpu", "18097"),
+        "server/deploy/compose.cuda12.yml": ("0.3.2-cuda12", "18098"),
     }
     for relative, (image_tag, host_port) in variants.items():
         compose = _read(relative)

@@ -21,23 +21,19 @@ embeddings, models, and indexes can remain inside your network. It is **not** an
 AWS-compatible replacement and does not implement SigV4, IAM, Region, or AWS
 resource semantics.
 
-Current release: **0.3.1**, Linux x86_64.
+Current release: **0.3.2**, Linux x86_64.
 
 | Runtime | Image |
 | --- | --- |
-| CPU | `ghcr.io/deepinsight/insightface-server:0.3.1-cpu` |
-| NVIDIA GPU | `ghcr.io/deepinsight/insightface-server:0.3.1-cuda12` |
+| CPU | `ghcr.io/deepinsight/insightface-server:0.3.2-cpu` |
+| NVIDIA GPU | `ghcr.io/deepinsight/insightface-server:0.3.2-cuda12` |
 
 The moving `cpu` and `cuda12` tags identify the latest stable release in each
 runtime family. There is no ambiguous `latest` tag. See
 [Maintainer Guide — English](docs/maintainer-guide.md) for the release policy.
 
-**0.3.1 deployment update:** Server and the model installer now run as root,
-with one writable model mount and automatic addon-directory creation on download.
-No host UID/GID or shared-group setup is needed. Update Compose as well as the
-image tag; keep existing models, configuration, and data. Since 0.3.0, Server also
-supports Raccoon manifests, optional liveness, and BMP input; API/SDK results omit
-`model_version`. See [upgrade steps](docs/user-guide.md#upgrade-to-031).
+**Liveness in 0.3.2** supports `"relaxed"` (0.80), `"standard"` (0.95) and `"strict"` (0.99). If you omit `liveness_threshold`, the default rises from `0.80` to `0.95`. Existing numeric settings still apply.
+[Upgrade steps](docs/user-guide.md#upgrade-to-032)
 
 ![InsightFace Server dashboard in English](docs/images/customer/dashboard-en.jpg)
 

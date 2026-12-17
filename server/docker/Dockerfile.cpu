@@ -89,7 +89,7 @@ RUN install -d -o root -g root -m 0750 /data \
     && chown -R root:root /opt/insightface \
     && chmod -R u=rwX,g=rX,o= /opt/insightface
 
-ARG INSIGHTFACE_SERVER_VERSION=0.3.1
+ARG INSIGHTFACE_SERVER_VERSION=0.3.2
 LABEL org.opencontainers.image.version="${INSIGHTFACE_SERVER_VERSION}"
 
 WORKDIR /opt/insightface/server

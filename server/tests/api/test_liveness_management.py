@@ -70,8 +70,13 @@ def completed(client, *, headers=None):
     pytest.fail("Addon preparation did not complete")
 
 
-def test_prepare_verified_download_saves_only_settings_and_requires_restart(preparation, monkeypatch):
+@pytest.mark.parametrize("literal,expected", [("0.91", 0.91), ('"strict"', 0.99)])
+def test_prepare_verified_download_saves_only_settings_and_requires_restart(
+    preparation, monkeypatch, literal, expected
+):
     settings, calls = preparation
+    path = settings.config_file
+    path.write_text(path.read_text().replace("0.91", literal))
     with TestClient(create_app(settings)) as client:
         initial = client.get("/v1/addons/liveness").json()
         assert initial["enabled"] is initial["configured_enabled"] is initial["installed"] is False
@@ -89,7 +94,8 @@ def test_prepare_verified_download_saves_only_settings_and_requires_restart(prep
     saved = load_server_config(settings.config_file)
     assert saved.addons == saved.auto_download_addons == ("liveness",)
     assert saved.liveness_mode == "observe"
-    assert saved.liveness_threshold == 0.91
+    assert saved.liveness_threshold == expected
+    assert f"liveness_threshold = {literal}" in path.read_text()
     assert saved.liveness_on_registration is False
     assert saved.detection.threshold == 0.63
     assert "# Keep this deployment comment" in settings.config_file.read_text()
@@ -97,7 +103,9 @@ def test_prepare_verified_download_saves_only_settings_and_requires_restart(prep
     assert settings.config_file.stat().st_mode & 0o777 == 0o664
     assert len(calls) == 1
     monkeypatch.setenv("INSIGHTFACE_CONFIG_FILE", str(settings.config_file))
-    assert Settings.from_env().addons == ("liveness",)
+    restarted = Settings.from_env()
+    assert restarted.addons == ("liveness",)
+    assert restarted.liveness_threshold == expected
     # A fresh manager reconstructs pending config even if the prior process
     # exited, and clears the restart flag once the new startup uses it.
     assert addon_management.LivenessManager(settings, enabled=False).status()["restart_required"]

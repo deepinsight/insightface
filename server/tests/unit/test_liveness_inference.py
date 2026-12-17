@@ -5,9 +5,10 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from insightface.addons import Liveness as LivenessAddon
 from insightface.addons.liveness import DESTINATION_LANDMARKS, OUT_OF_BOUNDS_REASON
 from insightface_server.addons import LivenessUnavailable
-from insightface_server.config import DetectionProfile
+from insightface_server.config import DetectionProfile, load_server_config
 from insightface_server.inference.concurrency import InferenceConcurrencyLimiter
 from insightface_server.inference.onnx_engine import OnnxInsightFaceEngine
 
@@ -52,6 +53,37 @@ def engine():
     value._default_detection_profile = DetectionProfile(input_sizes=((96, 96),))
     value.bundle = SimpleNamespace(recognizer=SimpleNamespace(input_size=(112, 112)))
     return value, calls
+
+
+@pytest.mark.parametrize("literal", ['"relaxed"', '"standard"', '"strict"', "0.975"])
+@pytest.mark.parametrize("mode", ["normal", "observe"])
+def test_configured_threshold_gates_recognition_at_float32_boundary(
+    engine, tmp_path, literal, mode
+):
+    value, _ = engine
+    path = tmp_path / "server.toml"
+    path.write_text(
+        f'[inference]\naddons=["liveness"]\nliveness_mode="{mode}"\nliveness_threshold={literal}\n'
+    )
+    config = load_server_config(path)
+    threshold = np.float32(config.liveness_threshold)
+    scores = (
+        np.nextafter(threshold, np.float32(0)),
+        threshold,
+        np.nextafter(threshold, np.float32(1)),
+    )
+    outputs = iter(scores)
+    session = SimpleNamespace(
+        get_inputs=lambda: [SimpleNamespace(name="input", type="tensor(float)", shape=[1, 3, 80, 80])],
+        get_outputs=lambda: [SimpleNamespace(name="score", type="tensor(float)", shape=[1])],
+        run=lambda *args: [np.array([next(outputs)], dtype=np.float32)],
+    )
+    value._liveness_mode = config.liveness_mode
+    value._liveness = LivenessAddon("unused.onnx", session=session, threshold=config.liveness_threshold)
+    faces = value.analyze(np.zeros((100, 300, 3), np.uint8))
+    assert [face.liveness["live_score"] for face in faces] == [float(score) for score in scores]
+    assert [face.liveness["is_live"] for face in faces] == [False, True, True]
+    assert [face.embedding is not None for face in faces] == [mode == "observe", True, True]
 
 
 @pytest.mark.parametrize("mode,count", [("normal", 1), ("observe", 3)])

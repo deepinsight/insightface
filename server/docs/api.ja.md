@@ -53,13 +53,15 @@ Server を先に起動する必要はありません。新規環境では次の 
 [inference]
 addons = ["liveness"]
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
 [addons]
 auto_download = ["liveness"]
 ```
+
+`liveness_threshold` には `"relaxed"`（0.80）、`"standard"`（0.95、省略時の既定値）、`"strict"`（0.99）、または `0.975` など `[0, 1]` の範囲の数値を指定できます。`server.toml` を編集したら Server を再起動してください。 `GET /v1/system` の `safe_config.liveness_threshold` は適用中の数値を返します。スコアとしきい値はモデルの float32 精度で比較し、等しい場合は合格です。
 
 ### モデルのインストールと起動
 

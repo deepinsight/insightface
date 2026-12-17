@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.2
+
+- Support `"relaxed"` (0.80), `"standard"` (0.95) and `"strict"` (0.99) for
+  `[inference].liveness_threshold` in `server.toml`. Liveness remains off by
+  default. When enabled, scores equal to the threshold pass at float32 precision.
+- Raise the default threshold from 0.80 to 0.95 when the key is missing.
+  Existing numeric settings in `[0, 1]` still apply. To keep the previous
+  cutoff, set `liveness_threshold = 0.80` and restart Server.
+- Show the effective threshold and matching preset in **System**. The REST API
+  continues to return a number in `safe_config.liveness_threshold`.
+- Update the CPU and CUDA 12 image tags and the bundled Python SDK to 0.3.2.
+  See the [upgrade and rollback notes](docs/user-guide.md#upgrade-to-032).
+
 ## 0.3.1
 
 - Simplify CPU and CUDA Docker deployment: Server and model installer run as

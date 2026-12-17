@@ -90,13 +90,15 @@ System distinguishes verified installation (`installed`), current execution (`en
 [inference]
 addons = ["liveness"]
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
 [addons]
 auto_download = ["liveness"]
 ```
+
+Set `liveness_threshold` to `"relaxed"` (0.80), `"standard"` (0.95, the default if omitted), `"strict"` (0.99) or a number in `[0, 1]`, such as `0.975`. Restart Server after editing `server.toml`. When liveness is enabled, **System** shows the effective threshold and the matching preset, or a custom value.
 
 `inference.addons` controls runtime use; `addons.auto_download` independently controls installation. Setting the latter to `["liveness"]` installs the addon alongside any supported base package, including a cached base package. Server startup never downloads models. Installer and Server read the same configuration file.
 
@@ -392,7 +394,7 @@ The common startup file is `server/config/server.toml`. Compose mounts its conta
 max_concurrency = "auto" # CPU 4, CUDA 8
 addons = []
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
@@ -484,7 +486,7 @@ help, require another build and validation.
 Then add `--pull never` to Compose model/install and `up` commands to use the
 local image. Builds use pinned base images and locked dependencies, but require
 network access for those inputs. The public tags are
-`0.3.1-cpu`/`0.3.1-cuda12`; moving `cpu`/`cuda12` tags point to the latest
+`0.3.2-cpu`/`0.3.2-cuda12`; moving `cpu`/`cuda12` tags point to the latest
 stable variant, and there is deliberately no `latest` tag.
 
 Before upgrading, stop writes and create a SQLite-safe snapshot of `/data`
@@ -493,7 +495,9 @@ container against a copy first, check migrations and `/v1/health`, then verify
 the model contract and a known search. Use `docker compose down` without `-v`;
 `docker compose down -v` deletes the named data volume.
 
-### Upgrade to 0.3.1
+### Upgrade to 0.3.2
+
+**Check your liveness threshold before upgrading.** If `liveness_threshold` is missing, the default rises from `0.80` to `0.95`. Existing numeric settings are preserved. Set `liveness_threshold = 0.80` to keep the old cutoff. Before rolling back to 0.3.1, replace any preset name with its numeric value.
 
 Version 0.3.1 simplifies Docker deployment: both services run as root, use
 Docker's default capabilities, and share one writable model mount. Compose
@@ -502,16 +506,17 @@ No host UID/GID or shared-group preparation is required.
 
 Since 0.3.0, Server supports `raccoon_s` and `raccoon_l` with their model manifests,
 optional liveness, Web addon installation, and BMP input. Server loads Raccoon's
-detector and recognizer, not its verifier. These features and API response
-contracts are unchanged in 0.3.1.
+detector and recognizer, not its verifier. The API response format is unchanged in 0.3.2.
 
-**1.** Update the Server source and Compose files to the 0.3.1 version while keeping
+**1.** Update the Server source and Compose files to the 0.3.2 version while keeping
 your `server/config/server.toml` settings and deployment overrides. Preserve
 the existing model path, `/data` volume name, crop storage, ports, and API key
 settings. For custom Compose files, update both the `server` and `models`
-service images to `0.3.1-cpu` or `0.3.1-cuda12` as appropriate. Apply the same
+service images to `0.3.2-cpu` or `0.3.2-cuda12` as appropriate. Apply the same
 Compose files, overrides, and project name you normally use to the commands
 below.
+
+**For deployments older than 0.3.1**
 
 Updating image tags alone is insufficient. Update custom Compose files and
 overrides to set both services to `user: "0:0"`, remove `cap_drop: [ALL]` and
@@ -543,13 +548,13 @@ docker compose -f server/deploy/compose.cuda12.yml up -d --no-build --force-recr
 curl -fsS http://127.0.0.1:18098/v1/health
 ```
 
-If you build locally, build the 0.3.1 images first and use
+If you build locally, build the 0.3.2 images first and use
 `up -d --no-build --pull never --force-recreate server` instead of pulling.
 `docker compose restart` alone does not switch to a new image or apply mount
 changes.
 
 **3.** Startup applies database migrations automatically. Wait for `/v1/health` to
-report `ready` and version `0.3.1`, then check **System** for the expected
+report `ready` and version `0.3.2`, then check **System** for the expected
 model and execution provider. Confirm that your existing Collections and
 people are present and try a known search. Keeping the same model and
 embedding contract preserves samples, embeddings, and Collection contract
@@ -562,7 +567,7 @@ it, follow [the liveness setup](#optional-liveness-addon): prepare the
 [Web download mounts and permissions](#web-download-permissions), choose
 **System → Liveness → Download and enable after restart**, wait for successful
 installation and configuration saving, then manually restart Server. The
-defaults are `normal`, threshold `0.8`, and `liveness_on_registration=false`.
+defaults are `normal`, threshold `"standard"` (0.95), and `liveness_on_registration=false`.
 The model stays at `<models_dir>/addons/liveness.onnx`.
 
 **Using Raccoon is a separate model change.** Upgrading Server keeps your
@@ -576,7 +581,7 @@ data migration. The Web UI does not switch base model packages.
 **API and SDK compatibility since 0.3.0:** Model, Collection, and FaceSample results no
 longer include `model_version`; model identity uses `model_id`, and Collection
 compatibility uses `embedding_contract_id`. Update clients that require the
-removed field and use SDK `0.3.1` when upgrading the supplied Python client.
+removed field and use SDK `0.3.2` when upgrading the supplied Python client.
 When liveness is evaluated, `liveness` contains the core fields `status`, `is_live`, and
 `live_score`, plus `reason` only for `input_rejected`; it is omitted when not evaluated. See the
 [liveness response and error rules](#detection-recognition-and-errors) before

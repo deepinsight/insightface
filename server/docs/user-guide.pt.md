@@ -65,13 +65,15 @@ Sistema distingue instalação verificada (`installed`), execução atual (`enab
 [inference]
 addons = ["liveness"]
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
 [addons]
 auto_download = ["liveness"]
 ```
+
+`liveness_threshold` aceita `"relaxed"` (0.80), `"standard"` (0.95 por predefinição se omitir a chave), `"strict"` (0.99) ou um número no intervalo `[0, 1]`, como `0.975`. Reinicie o servidor depois de editar `server.toml`. Com a prova de vida ativa, **Sistema** apresenta o limiar em vigor e a predefinição correspondente. Os restantes valores aparecem como personalizados.
 
 ### Instalação do modelo e arranque
 
@@ -218,7 +220,7 @@ pré-treinados do InsightFace são apenas para investigação não comercial sem
 [inference]
 addons = []
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
@@ -269,24 +271,28 @@ do frontend ou ajuda do utilizador integrada, exigem nova compilação e
 validação.
 
 Use `--pull never` no Compose para a imagem local. Os tags imutáveis são
-`0.3.1-cpu` e `0.3.1-cuda12`; `cpu` e `cuda12` apontam à última versão estável,
+`0.3.2-cpu` e `0.3.2-cuda12`; `cpu` e `cuda12` apontam à última versão estável,
 sem tag `latest`. Antes de atualizar, pare escritas e faça backup SQLite-safe de
 `/data` e crops. Não use `docker compose down -v`, pois elimina o volume.
 
-### Atualizar para 0.3.1
+### Atualizar para 0.3.2
+
+**Verifique o limiar da prova de vida antes de atualizar.** Na ausência de `liveness_threshold`, o valor predefinido passa de `0.80` para `0.95`. Os valores numéricos configurados mantêm-se. Para preservar o limiar anterior, defina `liveness_threshold = 0.80`. Antes de voltar à versão 0.3.1, substitua o nome da predefinição pelo valor numérico correspondente.
 
 A 0.3.1 simplifica a instalação: Server e o instalador usam root, o Compose cria o diretório de modelos quando necessário e um único `/models` com escrita substitui a montagem separada de addons.
 
-Desde a 0.3.0 são suportados `raccoon_s`, `raccoon_l`, os seus manifestos, prova de vida opcional, instalação Web de addons e imagens BMP. Server usa a deteção e o reconhecimento do Raccoon; o verificador não é carregado. Estas funcionalidades e os contratos de resposta API mantêm-se inalterados na 0.3.1.
+Desde a 0.3.0 são suportados `raccoon_s`, `raccoon_l`, os seus manifestos, prova de vida opcional, instalação Web de addons e imagens BMP. Server usa a deteção e o reconhecimento do Raccoon; o verificador não é carregado. O formato das respostas da API mantém-se na versão 0.3.2.
 
-**1.** Atualize o código do Server e os ficheiros Compose para a versão 0.3.1,
+**1.** Atualize o código do Server e os ficheiros Compose para a versão 0.3.2,
 mantendo as definições de `server/config/server.toml` e as personalizações
 da instalação. Preserve o caminho dos modelos, o nome do volume `/data`,
 o armazenamento de crops, as portas e as definições da API Key. Em ficheiros
 Compose personalizados, atualize as imagens dos serviços `server` e `models`
-para `0.3.1-cpu` ou `0.3.1-cuda12`, conforme o ambiente. Aplique aos comandos
+para `0.3.2-cpu` ou `0.3.2-cuda12`, conforme o ambiente. Aplique aos comandos
 seguintes os mesmos ficheiros Compose, sobreposições de configuração e nome
 de projeto que usa normalmente.
+
+**Ao atualizar a partir de uma versão anterior à 0.3.1**
 
 Antes de iniciar, atualize também as suas sobreposições Compose, não apenas os tags: ambos os serviços devem usar `user: "0:0"`, sem `cap_drop: [ALL]` nem os antigos ajustes UID/GID ou `group_add`. Use em ambos uma única montagem bind com escrita em `/models` e `create_host_path: true`; remova a montagem separada de `/models/addons` e `x-addons-path`. Preserve o caminho real dos modelos e os ficheiros existentes, incluindo addons. As montagens de configuração mantêm `create_host_path: false`, por isso `server/config` e `server.toml` têm de continuar presentes. Preserve o volume de dados e faça uma cópia de dados, modelos e configuração antes da alteração. Remova os antigos valores de utilizador e montagens das suas sobreposições; alterar só a imagem não aplica estas mudanças.
 
@@ -311,13 +317,13 @@ docker compose -f server/deploy/compose.cuda12.yml up -d --no-build --force-recr
 curl -fsS http://127.0.0.1:18098/v1/health
 ```
 
-Se compilar localmente, compile primeiro as imagens 0.3.1 e use
+Se compilar localmente, compile primeiro as imagens 0.3.2 e use
 `up -d --no-build --pull never --force-recreate server` em vez de descarregar.
 `docker compose restart` por si só não muda para uma nova imagem nem aplica
 alterações às montagens.
 
 **3.** O arranque aplica automaticamente as migrações da base de dados. Aguarde
-que `/v1/health` indique `ready` e a versão `0.3.1`, depois confirme em
+que `/v1/health` indique `ready` e a versão `0.3.2`, depois confirme em
 **Sistema** o modelo e o fornecedor de execução esperados. Verifique se as
 Collections e pessoas existentes estão presentes e experimente uma pesquisa
 com resultado conhecido. Manter o mesmo modelo e contrato de embeddings
@@ -332,7 +338,7 @@ do Server nunca descarrega modelos. Para a ativar, siga a
 [montagens e permissões para descargas Web](#montagens-e-permissões-para-descargas-web),
 escolha **Sistema → Detecção de vivacidade → Transferir e ativar após reiniciar**,
 aguarde a instalação e a gravação da configuração com sucesso e reinicie
-manualmente o Server. As predefinições são `normal`, limiar `0.8` e
+manualmente o Server. As predefinições são `normal`, limiar `"standard"` (0.95) e
 `liveness_on_registration=false`. O modelo permanece em
 `<models_dir>/addons/liveness.onnx`.
 
@@ -348,7 +354,7 @@ base.
 **Compatibilidade da API e do SDK desde a 0.3.0:** Os resultados de modelos, Collections e
 FaceSamples deixam de incluir `model_version`; a identidade do modelo usa
 `model_id` e a compatibilidade da Collection usa `embedding_contract_id`.
-Atualize os clientes que exigem o campo removido e use o SDK `0.3.1` ao
+Atualize os clientes que exigem o campo removido e use o SDK `0.3.2` ao
 atualizar o cliente Python fornecido. Quando a prova de vida é avaliada,
 `liveness` contém os campos principais `status`, `is_live` e `live_score`,
 com `reason` apenas para `input_rejected`; quando não é

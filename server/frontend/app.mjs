@@ -1,8 +1,16 @@
-import { ApiClient, ApiError } from "./api.mjs?v=0.3.1-r1";
-import { initializeI18n, locale, setLocale, t, translateTree } from "./i18n.mjs?v=0.3.1-r1";
-import { documentationLink, renderMarkdown } from "./markdown.mjs?v=0.3.1-r1";
-import { renderRejectionList } from "./rejections.mjs?v=0.3.1-r1";
-import { createLivenessManager, livenessErrorText, livenessManagementView, livenessMessage, livenessResultText, livenessRuntimeLabel } from "./liveness.mjs?v=0.3.1-r1";
+import { ApiClient, ApiError } from "./api.mjs?v=0.3.2-r1";
+import { initializeI18n, locale, setLocale, t, translateTree } from "./i18n.mjs?v=0.3.2-r1";
+import { documentationLink, renderMarkdown } from "./markdown.mjs?v=0.3.2-r1";
+import { renderRejectionList } from "./rejections.mjs?v=0.3.2-r1";
+import {
+  createLivenessManager,
+  livenessErrorText,
+  livenessManagementView,
+  livenessMessage,
+  livenessResultText,
+  livenessRuntimeLabel,
+  livenessThresholdText,
+} from "./liveness.mjs?v=0.3.2-r1";
 import {
   applySearchProfileAvailability,
   authenticationEnabledFromHealth,
@@ -16,7 +24,7 @@ import {
   parseExternalEmbeddings,
   parseMetadata,
   searchProfilesFromSystem,
-} from "./core.mjs?v=0.3.1-r1";
+} from "./core.mjs?v=0.3.2-r1";
 
 const client = new ApiClient(window.location.origin);
 const state = {
@@ -1213,7 +1221,7 @@ function renderSystem() {
     ...(system.safe_config?.addons?.includes("liveness") ? [
       statusRow("Liveness mode", ({ normal: "normal · require liveness", observe: "observe · continue recognition" })[system.safe_config.liveness_mode]
         ?? system.safe_config.liveness_mode),
-      statusRow("Liveness threshold", system.safe_config.liveness_threshold),
+      statusRow("Liveness threshold", livenessThresholdText(system.safe_config.liveness_threshold, t)),
       statusRow("Compare liveness scope", ({ both: "Both faces", source: "Source face", target: "Target face" })[system.safe_config.liveness_compare_scope]
         ?? system.safe_config.liveness_compare_scope),
       statusRow("Liveness on registration", system.safe_config.liveness_on_registration ? "enabled" : "disabled"),
@@ -1963,7 +1971,10 @@ function bindEvents() {
     renderRecentErrors();
     if (state.route === "collections") renderCollections();
     if (state.route === "people") renderPeople();
-    if (state.route === "system") renderLivenessManagement();
+    if (state.route === "system") {
+      if (state.system) renderSystem();
+      renderLivenessManagement();
+    }
     if (state.route === "video") {
       renderMonitorList();
       renderSelectedMonitor();

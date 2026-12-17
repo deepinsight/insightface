@@ -21,24 +21,20 @@ InsightFace Server는 직접 관리하는 인프라에서 일반적인 얼굴 �
 AWS 호환 대체품은 아니며 SigV4, IAM, Region 또는 AWS 리소스 의미 체계를
 구현하지 않습니다.
 
-현재 릴리스: **0.3.1**, Linux x86_64.
+현재 릴리스: **0.3.2**, Linux x86_64.
 
 | Runtime | Image |
 | --- | --- |
-| CPU | `ghcr.io/deepinsight/insightface-server:0.3.1-cpu` |
-| NVIDIA GPU | `ghcr.io/deepinsight/insightface-server:0.3.1-cuda12` |
+| CPU | `ghcr.io/deepinsight/insightface-server:0.3.2-cpu` |
+| NVIDIA GPU | `ghcr.io/deepinsight/insightface-server:0.3.2-cuda12` |
 
 이동 태그 `cpu`와 `cuda12`는 각 Runtime 계열의 최신 안정 버전을 가리킵니다.
 모호한 `latest` 태그는 사용하지 않습니다.
 [Maintainer Guide — English](docs/maintainer-guide.md)의 릴리스 정책을
 참고하세요.
 
-**0.3.1 배포 변경:** Server와 모델 설치 도구를 root로 실행하고 모델을 하나의 쓰기
-가능한 마운트로 통합하며 다운로드 시 addon 디렉터리를 자동 생성합니다. 호스트 UID/GID나
-공유 그룹 설정이 필요 없습니다. 이미지 태그와 Compose를 함께 업데이트하고 기존 모델,
-설정, 데이터를 보존하세요. 0.3.0부터 Raccoon 모델 설명 파일, 선택적 라이브니스와 BMP 입력을
-지원하며 API/SDK의 `model_version`이 제거되었습니다.
-[업그레이드 절차](docs/user-guide.ko.md#031으로-업그레이드)를 확인하세요.
+**0.3.2 라이브니스 검사**는 `"relaxed"`(0.80), `"standard"`(0.95), `"strict"`(0.99)를 지원합니다. `liveness_threshold`를 생략하면 기본값이 `0.80`에서 `0.95`로 올라갑니다. 직접 설정한 숫자는 그대로 적용됩니다.
+[업그레이드 절차](docs/user-guide.ko.md#032로-업그레이드)
 
 ![영문 InsightFace Server Dashboard](docs/images/customer/dashboard-en.jpg)
 

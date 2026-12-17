@@ -53,13 +53,15 @@ En **Sistema → Detección de vida**, descargue el modelo y actívelo para el p
 [inference]
 addons = ["liveness"]
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
 [addons]
 auto_download = ["liveness"]
 ```
+
+`liveness_threshold` admite `"relaxed"` (0.80), `"standard"` (0.95, valor predeterminado si se omite), `"strict"` (0.99) o un número en `[0, 1]`, por ejemplo `0.975`. Reinicie el servidor después de editar `server.toml`. `GET /v1/system` devuelve el valor numérico aplicado en `safe_config.liveness_threshold`. La puntuación se compara con el umbral con la precisión float32 del modelo. Si son iguales, la prueba se supera.
 
 ### Instalación del modelo y arranque
 

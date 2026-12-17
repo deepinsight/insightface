@@ -365,19 +365,32 @@ def test_v2_embedded_preprocessing_uses_session_input_dtype(tmp_path: Path) -> N
         )
 
 
+@pytest.mark.parametrize(
+    "options,expected_threshold",
+    [
+        ({}, None),
+        ({"addons": ("liveness",)}, 0.95),
+        ({"addons": ("liveness",), "liveness_threshold": 0.8}, 0.8),
+    ],
+)
 def test_onnx_engine_keeps_one_dynamic_detector_session(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, options, expected_threshold
 ) -> None:
+    from insightface import addons
     from insightface.model_zoo import arcface_onnx, scrfd
     from insightface_server.inference import onnx_engine
 
     _write_manifest(tmp_path)
+    addon_path = tmp_path / "addons" / "liveness.onnx"
+    monkeypatch.setattr(onnx_engine, "require_installed_addon", lambda name, root: addon_path)
+    monkeypatch.setattr(addons, "Liveness", lambda path, **kwargs: SimpleNamespace(**kwargs))
     engine = onnx_engine.OnnxInsightFaceEngine(
         SimpleNamespace(
             models_dir=tmp_path,
             execution_provider="CPUExecutionProvider",
             detector_threshold=0.5,
             device_id=0,
+            **options,
         )
     )
     detector_options: dict[str, object] = {}
@@ -418,10 +431,14 @@ def test_onnx_engine_keeps_one_dynamic_detector_session(
 
     engine._startup_once()
 
-    assert session_paths == [
-        engine.bundle.detector.path,
-        engine.bundle.recognizer.path,
-    ]
+    expected_paths = [engine.bundle.detector.path, engine.bundle.recognizer.path]
+    if expected_threshold is not None:
+        expected_paths.append(addon_path)
+        assert engine._liveness.threshold == expected_threshold
+        assert engine._liveness.session is engine._liveness_session
+    else:
+        assert engine._liveness is None
+    assert session_paths == expected_paths
     assert detector_options["session"] is engine._detector_session
     assert detector_options["static_shape_sessions"] is False
 

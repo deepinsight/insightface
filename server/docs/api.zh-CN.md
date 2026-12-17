@@ -101,13 +101,15 @@ docker compose -f server/deploy/compose.cpu.yml \
 [inference]
 addons = ["liveness"]
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
 [addons]
 auto_download = ["liveness"]
 ```
+
+`liveness_threshold` 可设为 `"relaxed"`（0.80）、`"standard"`（0.95，省略时的默认值）、`"strict"`（0.99）或 `[0, 1]` 内的数值，例如 `0.975`。修改 `server.toml` 后重启 Server 生效。 `GET /v1/system` 的 `safe_config.liveness_threshold` 返回实际生效的数值。分数和阈值按模型的 float32 精度比较，相等时通过。
 
 `inference.addons` 控制运行时启用；`addons.auto_download` 独立控制模型安装时的附带下载。将后者设为 `["liveness"]` 后，安装任意受支持的基础包时都会补齐 addon，基础包已缓存也一样。**启动 Server 时不下载模型。** 安装工具和 Server 读取同一份配置文件。
 

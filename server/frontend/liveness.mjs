@@ -4,6 +4,21 @@ export function livenessRuntimeLabel(enabled) {
   return "Liveness status unknown";
 }
 
+const thresholdLabels = new Map([
+  [0.80, "Relaxed ({threshold})"],
+  [0.95, "Standard ({threshold})"],
+  [0.99, "Strict ({threshold})"],
+]);
+
+export function livenessThresholdText(threshold, translate) {
+  if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) return "—";
+  // The API reports the effective numeric cutoff. Never round a custom value into a preset.
+  const preset = thresholdLabels.get(threshold);
+  return translate(preset ?? "Custom ({threshold})", {
+    threshold: preset ? threshold.toFixed(2) : String(threshold),
+  });
+}
+
 export function livenessResultText(result, { translate, formatScore, compact = false, side } = {}) {
   if (!result) return "";
   let message;

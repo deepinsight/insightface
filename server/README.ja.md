@@ -20,23 +20,19 @@ Rekognition よりシンプルでプライバシー重視の選択肢です。�
 モデル、索引をネットワーク内に保持できます。AWS 互換製品ではなく、SigV4、
 IAM、Region、AWS リソース意味論は実装しません。
 
-現在のリリース: **0.3.1**、Linux x86_64。
+現在のリリース: **0.3.2**、Linux x86_64。
 
 | Runtime | Image |
 | --- | --- |
-| CPU | `ghcr.io/deepinsight/insightface-server:0.3.1-cpu` |
-| NVIDIA GPU | `ghcr.io/deepinsight/insightface-server:0.3.1-cuda12` |
+| CPU | `ghcr.io/deepinsight/insightface-server:0.3.2-cpu` |
+| NVIDIA GPU | `ghcr.io/deepinsight/insightface-server:0.3.2-cuda12` |
 
 移動タグ `cpu` と `cuda12` は各 Runtime の最新安定版を示します。曖昧な
 `latest` は提供しません。リリース方針は
 [Maintainer Guide — English](docs/maintainer-guide.md)を参照してください。
 
-**0.3.1 のデプロイ更新:** Server とモデルインストーラーを root で実行し、
-モデルを単一の書き込み可能なマウントにまとめ、ダウンロード時に addon ディレクトリを
-自動作成します。ホスト UID/GID や共有グループの設定は不要です。イメージタグと
-Compose の両方を更新し、既存のモデル、設定、データを保持してください。0.3.0 から
-Raccoon のモデル記述、生体検知、BMP 入力に対応し、API/SDK の `model_version` を
-廃止しています。[アップグレード手順](docs/user-guide.ja.md#031-へのアップグレード)を参照してください。
+**0.3.2 の生体検知**では `"relaxed"`（0.80）、`"standard"`（0.95）、`"strict"`（0.99）を選べます。`liveness_threshold` を省略した場合の既定値は `0.80` から `0.95` に変わります。設定済みの数値は引き続き有効です。
+[アップグレード手順](docs/user-guide.ja.md#032-へのアップグレード)
 
 ![英語版 InsightFace Server Dashboard](docs/images/customer/dashboard-en.jpg)
 

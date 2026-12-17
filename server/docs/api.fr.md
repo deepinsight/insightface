@@ -53,13 +53,15 @@ Dans **Système → Détection du vivant**, téléchargez le modèle et activez-
 [inference]
 addons = ["liveness"]
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
 [addons]
 auto_download = ["liveness"]
 ```
+
+`liveness_threshold` accepte `"relaxed"` (0.80), `"standard"` (0.95 par défaut si la clé est absente), `"strict"` (0.99) ou un nombre dans `[0, 1]`, par exemple `0.975`. Redémarrez le serveur après modification de `server.toml`. `GET /v1/system` renvoie la valeur numérique effective dans `safe_config.liveness_threshold`. Le score et le seuil sont comparés avec la précision float32 du modèle. En cas d’égalité, le contrôle est réussi.
 
 ### Installation du modèle et démarrage
 

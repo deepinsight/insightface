@@ -4,24 +4,79 @@ import hashlib
 from pathlib import Path
 
 import pytest
-from insightface.addons import catalog
+from insightface.addons import catalog, liveness
 from insightface_server import models_cli
 from insightface_server.addons import install_addon, require_installed_addon
-from insightface_server.config import Settings, load_server_config
+from insightface_server.config import (
+    DEFAULT_LIVENESS_THRESHOLD,
+    LIVENESS_THRESHOLDS,
+    Settings,
+    load_server_config,
+)
 from insightface_server.inference.onnx_engine import OnnxInsightFaceEngine
 
 SHIPPED_CONFIG = Path(__file__).resolve().parents[2] / "config" / "server.toml"
+
+
+def test_server_thresholds_match_python_addon():
+    assert LIVENESS_THRESHOLDS == liveness.LIVENESS_THRESHOLDS
+    assert DEFAULT_LIVENESS_THRESHOLD == liveness.DEFAULT_THRESHOLD
 
 
 def test_shipped_config_disables_liveness_installation_and_runtime(monkeypatch):
     config = load_server_config(SHIPPED_CONFIG)
     assert config.addons == config.auto_download_addons == ()
     assert config.liveness_mode == "normal"
+    assert config.liveness_threshold == 0.95
     assert config.liveness_on_registration is False
     monkeypatch.setenv("INSIGHTFACE_CONFIG_FILE", str(SHIPPED_CONFIG))
     settings = Settings.from_env()
     assert settings.addons == settings.auto_download_addons == ()
+    assert settings.liveness_threshold == 0.95
     assert settings.liveness_on_registration is False
+
+
+def test_default_liveness_threshold_without_config_file(monkeypatch):
+    monkeypatch.delenv("INSIGHTFACE_CONFIG_FILE", raising=False)
+    assert load_server_config(None).liveness_threshold == 0.95
+    assert Settings.from_env().liveness_threshold == 0.95
+
+
+@pytest.mark.parametrize(
+    "literal,expected",
+    [
+        (None, 0.95),
+        ('"relaxed"', 0.80),
+        ('"standard"', 0.95),
+        ('"strict"', 0.99),
+        ("0.8", 0.80),
+        ("0.975", 0.975),
+        ("0", 0.0),
+        ("1", 1.0),
+    ],
+)
+def test_liveness_threshold_resolves_to_number_at_startup(tmp_path, monkeypatch, literal, expected):
+    path = tmp_path / "server.toml"
+    content = '[inference]\naddons=["liveness"]\n'
+    if literal is not None:
+        content += f"liveness_threshold={literal}\n"
+    path.write_text(content)
+    monkeypatch.setenv("INSIGHTFACE_CONFIG_FILE", str(path))
+    settings = Settings.from_env()
+    assert isinstance(settings.liveness_threshold, float)
+    assert settings.liveness_threshold == expected
+    assert path.read_text() == content
+
+
+@pytest.mark.parametrize(
+    "literal",
+    ['"normal"', '"0.95"', '"Strict"', '""', "true", "[]", "-0.1", "1.1", "inf", "nan", "9" * 400],
+)
+def test_invalid_threshold_fails_even_when_liveness_is_disabled(tmp_path, literal):
+    path = tmp_path / "server.toml"
+    path.write_text(f"[inference]\nliveness_threshold={literal}\n")
+    with pytest.raises(ValueError, match=r"\[inference\]\.liveness_threshold"):
+        load_server_config(path)
 
 
 @pytest.mark.parametrize("package", ["buffalo_l", "raccoon_s", "raccoon_l"])
@@ -92,7 +147,6 @@ def test_registration_liveness_requires_a_boolean(tmp_path, value):
         '[inference]\naddons=["liveness","liveness"]',
         '[inference]\nliveness_mode="off"',
         '[inference]\nliveness_mode="enforce"',
-        "[inference]\nliveness_threshold=nan",
         '[inference]\nliveness_compare_scope="none"',
         "[addons]\nauto_download=true",
         '[addons]\nauto_download=["missing"]',

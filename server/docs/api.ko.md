@@ -53,13 +53,15 @@ Server를 먼저 실행할 필요는 없습니다. 새 배포는 다음 `up -d`�
 [inference]
 addons = ["liveness"]
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
 [addons]
 auto_download = ["liveness"]
 ```
+
+`liveness_threshold`에는 `"relaxed"`(0.80), `"standard"`(0.95, 생략 시 기본값), `"strict"`(0.99) 또는 `0.975`처럼 `[0, 1]` 범위의 숫자를 지정할 수 있습니다. `server.toml`을 수정한 뒤 Server를 다시 시작하세요. `GET /v1/system`은 `safe_config.liveness_threshold`에 적용 중인 값을 숫자로 반환합니다. 점수와 임계값은 모델의 float32 정밀도로 비교하며 두 값이 같으면 통과합니다.
 
 ### 모델 설치와 시작
 

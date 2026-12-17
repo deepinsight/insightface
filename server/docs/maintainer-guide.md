@@ -256,6 +256,14 @@ available for retry. Without the flag, installation does not write configuration
 reads the saved configuration; an already running Server requires an explicit
 restart, because `up -d` alone does not reload startup settings.
 
+From 0.3.2 onward, `[inference].liveness_threshold` accepts `"relaxed"` (0.80),
+`"standard"` (0.95) and `"strict"` (0.99) or a numeric value in `[0, 1]`.
+Omitting the key selects `"standard"`, including in an older configuration.
+Keep explicit numeric settings when enabling liveness through the Web UI or CLI.
+The inference engine and `GET /v1/system` use the resolved numeric value.
+The System page displays the matching preset or a custom value. Compare scores
+and thresholds at float32 precision, with equality passing.
+
 Every evaluated face has the core fields `status`, `is_live`, and `live_score`.
 Fake is `status=ok` with `is_live=false`. Only insufficient source-image area
 around the aligned face produces `status=input_rejected`, with both values null
@@ -645,7 +653,7 @@ metadata. A retained source copy, archive, or content digest can help later
 traceability, but no particular snapshot mechanism is required.
 
 ```bash
-export RELEASE_VERSION=0.3.1
+export RELEASE_VERSION=0.3.2
 export RELEASE_IMAGE=ghcr.io/deepinsight/insightface-server
 
 make -C server build-cpu \
@@ -682,14 +690,18 @@ Confirm root identity, Docker's default capabilities, one writable model bind,
 and the retained read-only root filesystem and `no-new-privileges`.
 
 Also qualify an upgrade using isolated copies of the previous configuration,
-model files, and data volume. Apply the new Compose settings and all custom
-overrides, rather than changing image tags alone: remove old UID/GID, shared-group,
+model files, and data volume. Check all three liveness presets, a custom number,
+an explicit `0.80` and an omitted key. Confirm that `safe_config.liveness_threshold`
+and the System page reflect the running threshold after restart. When rolling
+back to 0.3.1, replace any preset name with the corresponding numeric value first.
+
+For deployments older than 0.3.1, review Compose overrides. Remove old UID/GID, shared-group,
 `cap_drop: [ALL]`, read-only model-root, nested-addon, and installer read-only
 single-file configuration settings. Both services need the whole existing
 configuration directory mounted writable. Keep the actual
 paths and volume name. Check existing Collections, samples, and search results
 after recreation and restart. Keep backup and rollback instructions aligned with
-the [User Guide](user-guide.md#upgrade-to-031).
+the [User Guide](user-guide.md#upgrade-to-032).
 
 Run the CPU image on a Linux x86-64 host and the CUDA image on a compatible
 NVIDIA host with the verified model directory mounted writable. For both

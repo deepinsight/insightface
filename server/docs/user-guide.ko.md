@@ -65,13 +65,15 @@ Server를 먼저 실행할 필요는 없습니다. 새 배포는 다음 `up -d`�
 [inference]
 addons = ["liveness"]
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
 [addons]
 auto_download = ["liveness"]
 ```
+
+`liveness_threshold`에는 `"relaxed"`(0.80), `"standard"`(0.95, 생략 시 기본값), `"strict"`(0.99) 또는 `0.975`처럼 `[0, 1]` 범위의 숫자를 지정할 수 있습니다. `server.toml`을 수정한 뒤 Server를 다시 시작하세요. 라이브니스 검사를 켜면 **시스템**에 적용된 임계값과 일치하는 프리셋이 표시됩니다. 그 외의 값은 사용자 지정으로 표시됩니다.
 
 ### 모델 설치와 시작
 
@@ -227,7 +229,7 @@ docker compose -f server/deploy/compose.cpu.yml \
 [inference]
 addons = []
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
@@ -277,12 +279,14 @@ make -C server build-cuda12
 검증해야 합니다.
 
 로컬 이미지를 쓸 때 Compose에 `--pull never`를 추가합니다. 고정 Tag는
-`0.3.1-cpu`, `0.3.1-cuda12`이고 이동 Tag `cpu`, `cuda12`는 최신 안정 버전을
+`0.3.2-cpu`, `0.3.2-cuda12`이고 이동 Tag `cpu`, `cuda12`는 최신 안정 버전을
 가리키며 `latest`는 없습니다. 업그레이드 전 쓰기를 중지하고 `/data`와 crop을
 SQLite-safe 방식으로 백업하세요. `docker compose down -v`는 데이터 Volume을
 삭제하므로 사용하지 마세요.
 
-### 0.3.1으로 업그레이드
+### 0.3.2로 업그레이드
+
+**업그레이드 전에 라이브니스 임계값을 확인하세요.** `liveness_threshold`가 없으면 기본값이 `0.80`에서 `0.95`로 올라갑니다. 직접 설정한 숫자는 유지됩니다. 이전 기본값을 사용하려면 `liveness_threshold = 0.80`으로 설정하세요. 0.3.1로 되돌리기 전에 프리셋 이름을 해당 숫자로 바꾸세요.
 
 0.3.1은 Docker 배포를 간소화합니다. 두 서비스가 root와 Docker 기본 capabilities로
 실행되며 하나의 쓰기 가능한 모델 마운트를 공유합니다. 모델 루트가 없으면 Compose가
@@ -291,13 +295,15 @@ SQLite-safe 방식으로 백업하세요. `docker compose down -v`는 데이터 
 
 0.3.0부터 `raccoon_s`, `raccoon_l` 및 모델 설명 파일, 선택적 라이브니스, Web addon
 설치와 BMP 입력을 지원합니다. Server는 Raccoon의 검출·인식 모델만 사용하고 verifier는
-로드하지 않습니다. 0.3.1에서는 이 기능과 API 응답 계약을 변경하지 않습니다.
+로드하지 않습니다. 0.3.2에서도 API 응답 형식은 동일합니다.
 
 **1.** `server/config/server.toml` 설정과 배포별 재정의 설정을 유지하면서 Server 소스와
-Compose 파일을 0.3.1으로 업데이트합니다. 기존 모델 경로, `/data` 볼륨 이름, 얼굴 이미지
+Compose 파일을 0.3.2로 업데이트합니다. 기존 모델 경로, `/data` 볼륨 이름, 얼굴 이미지
 저장소, 포트와 API 키 설정을 유지하세요. 사용자 정의 Compose 파일은 `server`와 `models`
-두 서비스의 이미지를 환경에 맞게 `0.3.1-cpu` 또는 `0.3.1-cuda12`로 변경합니다.
+두 서비스의 이미지를 환경에 맞게 `0.3.2-cpu` 또는 `0.3.2-cuda12`로 변경합니다.
 아래 명령에도 평소 사용하는 Compose 파일, 재정의 설정과 프로젝트 이름을 적용하세요.
+
+**0.3.1보다 오래된 버전에서 업그레이드하는 경우**
 
 이미지 태그만 바꾸면 충분하지 않습니다. 사용자 지정 Compose와 재정의 파일도 갱신하여
 두 서비스를 `user: "0:0"`으로 설정하고 `cap_drop: [ALL]`과 이전 UID/GID 및 공유 그룹
@@ -327,12 +333,12 @@ docker compose -f server/deploy/compose.cuda12.yml up -d --no-build --force-recr
 curl -fsS http://127.0.0.1:18098/v1/health
 ```
 
-로컬에서 빌드한다면 먼저 0.3.1 이미지를 빌드하고, 이미지를 내려받는 대신
+로컬에서 빌드한다면 먼저 0.3.2 이미지를 빌드하고, 이미지를 내려받는 대신
 `up -d --no-build --pull never --force-recreate server`를 사용합니다.
 `docker compose restart`만으로는 새 이미지로 바뀌거나 마운트 변경이 적용되지 않습니다.
 
 **3.** 시작 시 데이터베이스 마이그레이션이 자동으로 적용됩니다. `/v1/health`에서 `ready`와
-버전 `0.3.1`을 반환할 때까지 기다린 뒤 **시스템**에서 모델과 실행 공급자가 예상과
+버전 `0.3.2`를 반환할 때까지 기다린 뒤 **시스템**에서 모델과 실행 공급자가 예상과
 같은지 확인합니다. 기존 Collection과 사람이 남아 있는지 확인하고, 결과를 알고 있는
 이미지로 검색하세요. 같은 모델과 특징 계약을 유지하면 샘플, 특징 벡터와 Collection
 계약 ID가 보존되므로 다시 등록할 필요가 없습니다.
@@ -344,7 +350,7 @@ curl -fsS http://127.0.0.1:18098/v1/health
 [Web 다운로드용 마운트와 권한](#web-다운로드를-위한-마운트와-권한)을 준비한 뒤
 **시스템 → 라이브니스 검사 → 다운로드하고 다시 시작 후 활성화**를 선택합니다.
 모델 설치와 설정 저장이 성공하면 Server를 수동으로 다시 시작하세요. 기본값은 `normal`,
-임계값 `0.8`, `liveness_on_registration=false`입니다. 모델은
+임계값 `"standard"`(0.95), `liveness_on_registration=false`입니다. 모델은
 `<models_dir>/addons/liveness.onnx`에 저장됩니다.
 
 **Raccoon 도입은 별도의 모델 변경입니다.** Server를 업그레이드해도 현재 모델 패키지는
@@ -357,7 +363,7 @@ Web UI에서는 기본 모델 패키지를 전환할 수 없습니다.
 **0.3.0 이후 API와 SDK 호환성:** 모델, Collection, FaceSample 결과에서 `model_version`이 제거됩니다.
 모델은 `model_id`로 식별하며 Collection 호환성은 `embedding_contract_id`로 확인합니다.
 제거된 필드를 필수로 사용하는 클라이언트를 수정하고, 제공되는 Python 클라이언트를 업데이트할
-때는 SDK `0.3.1`을 사용하세요. 라이브니스를 평가한 경우 `liveness`에는 `status`, `is_live`,
+때는 SDK `0.3.2`를 사용하세요. 라이브니스를 평가한 경우 `liveness`에는 `status`, `is_live`,
 `live_score` 세 핵심 필드가 포함되고 `input_rejected`에만 `reason`이 추가됩니다. 평가하지 않았다면 `liveness` 자체를 생략합니다.
 인식 요청에 활성화하기 전에 [라이브니스 결과와 오류 처리](#라이브니스-결과)를 확인하세요.
 

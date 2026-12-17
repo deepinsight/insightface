@@ -53,13 +53,15 @@ docker compose -f server/deploy/compose.cpu.yml \
 [inference]
 addons = ["liveness"]
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
 [addons]
 auto_download = ["liveness"]
 ```
+
+Для `liveness_threshold` укажите `"relaxed"` (0.80), `"standard"` (0.95 по умолчанию при отсутствии параметра), `"strict"` (0.99) или число в диапазоне `[0, 1]`, например `0.975`. После изменения `server.toml` перезапустите сервер. `GET /v1/system` возвращает действующий порог в виде числа в `safe_config.liveness_threshold`. Оценка и порог сравниваются с точностью float32, которую использует модель. При равенстве проверка пройдена.
 
 ### Установка модели и запуск
 

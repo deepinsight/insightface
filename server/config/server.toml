@@ -11,7 +11,9 @@ max_concurrency = "auto"
 # and enable it, then restart; or install with the model tool and set ["liveness"].
 addons = []
 liveness_mode = "normal" # normal: live faces only; observe: continue recognition
-liveness_threshold = 0.8
+# Choose "relaxed" (0.80), "standard" (0.95, default), "strict" (0.99),
+# or a number in [0, 1]. Set 0.80 to keep the previous default.
+liveness_threshold = "standard"
 liveness_compare_scope = "both" # both, source, or target for /v1/compare
 liveness_on_registration = false # Enable to apply liveness_mode when creating or adding face samples.
 

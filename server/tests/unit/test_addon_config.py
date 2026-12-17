@@ -52,6 +52,17 @@ def test_enable_accepts_legacy_inline_and_dotted_tables(config_file, initial):
         addon_config.write_enabled_addons(config_file, ("liveness",))
     saved = load_server_config(config_file)
     assert saved.addons == saved.auto_download_addons == ("liveness",)
+    assert saved.liveness_threshold == 0.95
+
+
+@pytest.mark.parametrize("literal,expected", [('"strict"', 0.99), ("0.8", 0.80)])
+def test_enable_preserves_threshold_spelling_and_comment(config_file, literal, expected):
+    setting = f"liveness_threshold = {literal} # operator choice"
+    config_file.write_text(f"[inference]\n{setting}\n")
+    with addon_config.liveness_config_lock(config_file):
+        addon_config.write_enabled_addons(config_file, ("liveness",))
+    assert setting in config_file.read_text()
+    assert load_server_config(config_file).liveness_threshold == expected
 
 
 def test_shared_lock_is_nonblocking_and_released_after_exception(config_file):

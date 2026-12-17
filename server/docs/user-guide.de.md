@@ -65,13 +65,15 @@ System zeigt die geprüfte Installation (`installed`), den aktuellen Betrieb (`e
 [inference]
 addons = ["liveness"]
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
 [addons]
 auto_download = ["liveness"]
 ```
+
+Für `liveness_threshold` können Sie `"relaxed"` (0.80), `"standard"` (0.95, Vorgabe bei fehlendem Eintrag), `"strict"` (0.99) oder eine Zahl im Bereich `[0, 1]` wie `0.975` angeben. Starten Sie den Server nach Änderungen an `server.toml` neu. Bei aktivierter Lebenderkennung zeigt **System** den wirksamen Schwellenwert und die passende Voreinstellung an. Andere Werte erscheinen als benutzerdefiniert.
 
 ### Modellinstallation und Start
 
@@ -216,7 +218,7 @@ für nichtkommerzielle Forschung bestimmt.
 [inference]
 addons = []
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
@@ -269,26 +271,30 @@ oder mitgelieferter Benutzerhilfe, erfordern einen neuen Build und eine erneute
 Validierung.
 
 Für lokale Images verwenden Compose-Befehle `--pull never`. Unveränderliche
-Tags sind `0.3.1-cpu` und `0.3.1-cuda12`; `cpu` und `cuda12` zeigen auf die
+Tags sind `0.3.2-cpu` und `0.3.2-cuda12`; `cpu` und `cuda12` zeigen auf die
 jeweils neueste stabile Variante, ein `latest` gibt es absichtlich nicht.
 Vor einem Upgrade Schreibzugriffe stoppen und `/data` samt Crop-Speicher
 SQLite-sicher sichern. `docker compose down -v` nicht verwenden, weil es das
 Datenvolume löscht.
 
-### Upgrade auf 0.3.1
+### Upgrade auf 0.3.2
+
+**Prüfen Sie vor dem Upgrade den Schwellenwert für die Lebenderkennung.** Ohne `liveness_threshold` steigt der Standardwert von `0.80` auf `0.95`. Eingetragene Zahlenwerte bleiben erhalten. Mit `liveness_threshold = 0.80` behalten Sie den alten Standardwert bei. Ersetzen Sie vor einer Rückkehr zu 0.3.1 den Namen der Voreinstellung durch den entsprechenden Zahlenwert.
 
 0.3.1 vereinfacht das Deployment: Server und Modellinstaller laufen als root, Compose erstellt das Modellverzeichnis bei Bedarf, und ein einzelnes schreibbares `/models` ersetzt das separate Addon-Mount.
 
-Seit 0.3.0 werden `raccoon_s`, `raccoon_l`, ihre Modell-Manifeste, optionale Liveness, Web-Installation von Addons und BMP-Eingaben unterstützt. Der Server nutzt Raccoons Detektion und Erkennung; der Verifier wird nicht geladen. Diese Funktionen und API-Antwortverträge bleiben in 0.3.1 unverändert.
+Seit 0.3.0 werden `raccoon_s`, `raccoon_l`, ihre Modell-Manifeste, optionale Liveness, Web-Installation von Addons und BMP-Eingaben unterstützt. Der Server nutzt Raccoons Detektion und Erkennung; der Verifier wird nicht geladen. Das Format der API-Antworten bleibt in 0.3.2 unverändert.
 
-**1.** Aktualisieren Sie den Server-Quellcode und die Compose-Dateien auf 0.3.1,
+**1.** Aktualisieren Sie den Server-Quellcode und die Compose-Dateien auf 0.3.2,
 behalten Sie dabei Ihre Einstellungen in `server/config/server.toml` und
 Ihre Deployment-Overrides. Erhalten Sie den bisherigen Modellpfad, den
 Namen des `/data`-Volumes, den Crop-Speicher, die Ports und die Einstellungen
 für den API Key. Setzen Sie bei eigenen Compose-Dateien die Images beider
-Dienste `server` und `models` passend zur Umgebung auf `0.3.1-cpu` oder
-`0.3.1-cuda12`. Verwenden Sie für die folgenden Befehle dieselben
+Dienste `server` und `models` passend zur Umgebung auf `0.3.2-cpu` oder
+`0.3.2-cuda12`. Verwenden Sie für die folgenden Befehle dieselben
 Compose-Dateien, Overrides und denselben Projektnamen wie bisher.
+
+**Bei einem Upgrade von einer Version vor 0.3.1**
 
 Aktualisieren Sie vor dem Start auch eigene Compose-Overrides, nicht nur die Image-Tags: Beide Dienste benötigen `user: "0:0"`, ohne `cap_drop: [ALL]` und ohne die bisherigen UID/GID- oder `group_add`-Vorgaben. Verwenden Sie für beide Dienste ein einziges schreibbares Modell-Bind-Mount unter `/models` mit `create_host_path: true`; entfernen Sie das separate `/models/addons`-Mount und `x-addons-path`. Behalten Sie den tatsächlichen Modellpfad und vorhandene Dateien einschließlich Addons. Konfigurations-Mounts verwenden weiterhin `create_host_path: false`, daher müssen `server/config` und `server.toml` vorhanden bleiben. Behalten Sie das Datenvolume und erstellen Sie vor der Umstellung eine Sicherung von Daten, Modellen und Konfiguration. Entfernen Sie root- oder mountbezogene Altwerte aus eigenen Overrides; ein neues Image allein übernimmt diese Änderungen nicht.
 
@@ -313,13 +319,13 @@ docker compose -f server/deploy/compose.cuda12.yml up -d --no-build --force-recr
 curl -fsS http://127.0.0.1:18098/v1/health
 ```
 
-Bei einem lokalen Build bauen Sie zuerst die 0.3.1-Images und verwenden
+Bei einem lokalen Build bauen Sie zuerst die 0.3.2-Images und verwenden
 `up -d --no-build --pull never --force-recreate server`, statt Images
 herunterzuladen. `docker compose restart` allein wechselt weder auf ein
 neues Image noch übernimmt es geänderte Mounts.
 
 **3.** Beim Start werden die Datenbankmigrationen automatisch angewendet. Warten
-Sie, bis `/v1/health` den Status `ready` und die Version `0.3.1` meldet, und
+Sie, bis `/v1/health` den Status `ready` und die Version `0.3.2` meldet, und
 prüfen Sie unter **System** das erwartete Modell und den Ausführungsprovider.
 Kontrollieren Sie, dass Ihre bestehenden Collections und Personen vorhanden
 sind, und führen Sie eine bekannte Suche aus. Bei unverändertem Modell und
@@ -335,7 +341,7 @@ Bereiten Sie die [Web-Mounts und Berechtigungen](#mounts-und-berechtigungen-für
 vor, wählen Sie **System → Lebenderkennung → Herunterladen und nach Neustart aktivieren**,
 warten Sie auf die erfolgreiche Installation und das Speichern der
 Konfiguration und starten Sie den Server anschließend manuell neu. Die
-Standardwerte sind `normal`, Schwelle `0.8` und
+Standardwerte sind `normal`, Schwelle `"standard"` (0.95) und
 `liveness_on_registration=false`. Das Modell liegt weiterhin unter
 `<models_dir>/addons/liveness.onnx`.
 
@@ -352,7 +358,7 @@ separate Datenmigration durch. Die Web UI wechselt keine Basismodellpakete.
 FaceSamples enthalten kein `model_version` mehr. `model_id` identifiziert das
 Modell, `embedding_contract_id` bestimmt die Collection-Kompatibilität.
 Aktualisieren Sie Clients, die das entfernte Feld voraussetzen, und verwenden
-Sie beim Upgrade des mitgelieferten Python-Clients das SDK `0.3.1`. Wird
+Sie beim Upgrade des mitgelieferten Python-Clients das SDK `0.3.2`. Wird
 Liveness ausgewertet, enthält `liveness` die Kernfelder `status`, `is_live` und
 `live_score`, bei `input_rejected` zusätzlich `reason`; ohne Auswertung fehlt das Feld. Lesen Sie vor der Aktivierung
 für Erkennungsanfragen die [Liveness-Ergebnisse und Fehlerregeln](#liveness-ergebnisse).

@@ -11,11 +11,41 @@ import {
   livenessMessage,
   livenessResultText,
   livenessRuntimeLabel,
+  livenessThresholdText,
 } from "../../frontend/liveness.mjs";
 
 const inputReason = "Insufficient image area around the face for liveness detection. Move the face toward the center, step back from the camera, or use a less tightly cropped image.";
 const rejectedInput = Object.freeze({ status: "input_rejected", is_live: null, live_score: null, reason: inputReason });
 const resultOptions = (language = "en", options = {}) => ({ translate: (message) => t(message, {}, language), formatScore, ...options });
+
+test("effective liveness thresholds display their preset or exact custom value in every locale", () => {
+  for (const { code } of LANGUAGES) {
+    const translate = (message, values) => t(message, values, code);
+    for (const [value, label, expected] of [
+      [0.8, "Relaxed", "0.80"],
+      [0.95, "Standard", "0.95"],
+      [0.99, "Strict", "0.99"],
+      [0.94999, "Custom", "0.94999"],
+      [0.975, "Custom", "0.975"],
+      [0, "Custom", "0"],
+      [1, "Custom", "1"],
+    ]) {
+      const message = `${label} ({threshold})`;
+      assert.ok(hasTranslation(message, code), `${code}: ${message}`);
+      const actual = livenessThresholdText(value, translate);
+      assert.equal(actual, translate(message, { threshold: expected }));
+      assert.ok(actual.includes(expected));
+    }
+  }
+  assert.equal(livenessThresholdText(0.95, t), "Standard (0.95)");
+  assert.equal(livenessThresholdText(0.8, (key, vars) => t(key, vars, "zh")), "宽松（0.80）");
+});
+
+test("missing or invalid liveness thresholds never imply a preset", () => {
+  for (const value of [undefined, null, NaN, Infinity, "0.95", false, -0.01, 1.01]) {
+    assert.equal(livenessThresholdText(value, t), "—");
+  }
+});
 
 test("liveness reasons are translated for presentation in every language without changing API data", () => {
   for (const { code } of LANGUAGES) {

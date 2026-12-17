@@ -6,6 +6,7 @@ import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Literal, cast
 
 SingleFaceSelection = Literal["largest", "center_largest"]
@@ -30,6 +31,9 @@ DEFAULT_CUDA_INFERENCE_MAX_CONCURRENCY = 8
 MAX_INFERENCE_MAX_CONCURRENCY = 256
 SUPPORTED_SINGLE_FACE_SELECTIONS = ("largest", "center_largest")
 SUPPORTED_ADDONS = ("liveness",)
+# Configuration and SDK tooling must work without importing the inference runtime.
+LIVENESS_THRESHOLDS = MappingProxyType({"relaxed": 0.80, "standard": 0.95, "strict": 0.99})
+DEFAULT_LIVENESS_THRESHOLD = LIVENESS_THRESHOLDS["standard"]
 MAX_DETECTOR_INPUT_SIZE_COUNT = 4
 MIN_DETECTOR_INPUT_SIDE = 32
 MAX_DETECTOR_INPUT_SIDE = 2048
@@ -39,10 +43,20 @@ MAX_DETECTOR_INPUT_PIXELS = 4 * 1024 * 1024
 def _finite_unit_interval(value: object, *, name: str) -> float:
     if isinstance(value, bool) or not isinstance(value, int | float):
         raise ValueError(f"{name} must be a number")
-    normalized = float(value)
-    if not math.isfinite(normalized) or not 0.0 <= normalized <= 1.0:
+    if not 0.0 <= value <= 1.0:
         raise ValueError(f"{name} must be finite and within 0.0..1.0")
-    return normalized
+    return float(value)
+
+
+def _liveness_threshold(value: object) -> float:
+    """Resolve the Python addon's presets while keeping the system API numeric."""
+    name = "[inference].liveness_threshold"
+    if isinstance(value, str):
+        if value not in LIVENESS_THRESHOLDS:
+            options = ", ".join(LIVENESS_THRESHOLDS)
+            raise ValueError(f"{name} must be one of {options} or a number within 0.0..1.0")
+        return LIVENESS_THRESHOLDS[value]
+    return _finite_unit_interval(value, name=name)
 
 
 def normalize_addons(value: object, *, name: str) -> tuple[str, ...]:
@@ -177,7 +191,7 @@ class ServerFileConfig:
     addons: tuple[str, ...] = ()
     auto_download_addons: tuple[str, ...] = ()
     liveness_mode: str = "normal"
-    liveness_threshold: float = 0.8
+    liveness_threshold: float = DEFAULT_LIVENESS_THRESHOLD
     liveness_compare_scope: str = "both"
     liveness_on_registration: bool = False
 
@@ -297,8 +311,8 @@ def load_server_config(
         addons=addons,
         auto_download_addons=auto_download_addons,
         liveness_mode=liveness_mode,
-        liveness_threshold=_finite_unit_interval(
-            inference.get("liveness_threshold", 0.8), name="[inference].liveness_threshold"
+        liveness_threshold=_liveness_threshold(
+            inference.get("liveness_threshold", DEFAULT_LIVENESS_THRESHOLD)
         ),
         liveness_compare_scope=compare_scope,
         liveness_on_registration=liveness_on_registration,
@@ -393,7 +407,7 @@ class Settings:
     addons: tuple[str, ...] = ()
     auto_download_addons: tuple[str, ...] = ()
     liveness_mode: str = "normal"
-    liveness_threshold: float = 0.8
+    liveness_threshold: float = DEFAULT_LIVENESS_THRESHOLD
     liveness_compare_scope: str = "both"
     liveness_on_registration: bool = False
 

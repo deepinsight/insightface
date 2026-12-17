@@ -84,13 +84,15 @@ docker compose -f server/deploy/compose.cpu.yml \
 [inference]
 addons = ["liveness"]
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
 [addons]
 auto_download = ["liveness"]
 ```
+
+`liveness_threshold` 可设为 `"relaxed"`（0.80）、`"standard"`（0.95，省略时的默认值）、`"strict"`（0.99）或 `[0, 1]` 内的数值，例如 `0.975`。修改 `server.toml` 后重启 Server 生效。启用活体后，**系统** 页面显示实际阈值和对应档位，其他数值标为自定义。
 
 `inference.addons` 控制运行时启用；`addons.auto_download` 独立控制模型安装时的附带下载。将后者设为 `["liveness"]` 后，安装任意受支持的基础包时都会补齐 addon，基础包已缓存也一样。**启动 Server 时不下载模型。** 安装工具和 Server 读取同一份配置文件。
 
@@ -350,7 +352,7 @@ InsightFace公开预训练模型默认仅限非商业研究；商业使用需另
 max_concurrency = "auto" # CPU为4，CUDA为8
 addons = []
 liveness_mode = "normal"
-liveness_threshold = 0.8
+liveness_threshold = "standard"
 liveness_compare_scope = "both"
 liveness_on_registration = false
 
@@ -429,7 +431,7 @@ make -C server build-cuda12
 
 随后在Compose的模型安装与`up`命令中加入`--pull never`，即可使用本地镜像。构建
 使用固定基础镜像和锁定依赖，但仍需联网获取这些输入。公开版本Tag为
-`0.3.1-cpu`和`0.3.1-cuda12`；移动Tag `cpu`/`cuda12`分别指向最新稳定版本，
+`0.3.2-cpu`和`0.3.2-cuda12`；移动Tag `cpu`/`cuda12`分别指向最新稳定版本，
 明确不发布含义模糊的`latest`。
 
 升级前停止写入，使用SQLite安全方式备份`/data`以及可选裁剪图，并保留`/models`
@@ -437,21 +439,24 @@ make -C server build-cuda12
 已知Search，再切换正式数据。停止使用`docker compose down`且不要带`-v`；
 `docker compose down -v`会删除命名数据卷。
 
-### 升级到 0.3.1
+### 升级到 0.3.2
+
+**升级前请检查活体阈值。** 若配置里没有 `liveness_threshold`，默认值会从 `0.80` 提高到 `0.95`。已配置的数值继续生效。要沿用旧阈值，请设置 `liveness_threshold = 0.80`。回退到 0.3.1 前，先把档位名改为对应数值。
 
 0.3.1 简化 Docker 部署：两个服务统一以 root 和 Docker 默认 capabilities 运行，
 模型共用一个可写挂载。缺少模型根目录时由 Compose 自动创建，显式下载 addon 时创建
 `addons/`，无需准备宿主机 UID/GID 或共享组。
 
 自 0.3.0 起，Server 已支持 `raccoon_s`、`raccoon_l` 及其模型描述文件、可选活体、
-网页 addon 安装和 BMP 输入。Server 使用 Raccoon 的检测与识别模型，不加载 verifier。
-0.3.1 不改变这些功能和 API 响应契约。
+网页 addon 安装和 BMP 输入。Server 使用 Raccoon 的检测与识别模型，不加载 verifier。0.3.2 保持 API 响应格式不变。
 
-**1.** 将 Server 代码和 Compose 文件更新到 0.3.1 对应版本，同时保留自己的
+**1.** 将 Server 代码和 Compose 文件更新到 0.3.2 对应版本，同时保留自己的
 `server/config/server.toml` 设置及部署覆盖配置。保持原有模型路径、`/data`
 数据卷名称、裁剪图存储、端口和 API Key 设置。自定义 Compose 文件需要将
-`server` 和 `models` 两个服务的镜像都更新为对应的 `0.3.1-cpu` 或
-`0.3.1-cuda12`。以下命令应使用你原部署的 Compose 文件、覆盖配置和项目名称。
+`server` 和 `models` 两个服务的镜像都更新为对应的 `0.3.2-cpu` 或
+`0.3.2-cuda12`。以下命令应使用你原部署的 Compose 文件、覆盖配置和项目名称。
+
+**从早于 0.3.1 的版本升级时**
 
 只更新镜像标签不够。自定义 Compose 和覆盖文件也需将两个服务设置为
 `user: "0:0"`，移除 `cap_drop: [ALL]` 及旧 UID/GID、共享组设置，将 `/models`
@@ -479,11 +484,11 @@ docker compose -f server/deploy/compose.cuda12.yml up -d --no-build --force-recr
 curl -fsS http://127.0.0.1:18098/v1/health
 ```
 
-自行构建时，先构建 0.3.1 镜像，使用
+自行构建时，先构建 0.3.2 镜像，使用
 `up -d --no-build --pull never --force-recreate server`，无需拉取镜像。
 仅执行 `docker compose restart` 不会切换到新镜像，也不会应用挂载变更。
 
-**3.** 启动时自动执行数据库迁移。等待 `/v1/health` 返回 `ready` 和版本 `0.3.1`，
+**3.** 启动时自动执行数据库迁移。等待 `/v1/health` 返回 `ready` 和版本 `0.3.2`，
 再在 **系统** 页面确认模型和执行提供程序符合预期。检查原有人员库、人员是否
 保留，并执行一次已知图片的搜索。保持同一模型和特征契约时，已有样本、
 embedding 和人员库契约 ID 均会保留，无需重新注册。
@@ -492,7 +497,7 @@ embedding 和人员库契约 ID 均会保留，无需重新注册。
 关闭，因此普通升级无需下载活体模型，Server 启动时也不会下载。需要启用时，
 按照[活体设置说明](#可选活体检测-addon)准备[网页下载所需的挂载与权限](#网页下载所需的挂载与权限)，
 在 **系统 → 活体检测** 点击 **下载并在重启后启用**，等待模型安装及配置保存
-成功后手动重启 Server。默认模式为 `normal`、阈值为 `0.8`，
+成功后手动重启 Server。默认模式为 `normal`，阈值为 `"standard"`（0.95），
 `liveness_on_registration=false`；模型位于 `<models_dir>/addons/liveness.onnx`。
 
 **使用 Raccoon 是独立的模型切换。** 升级 Server 会保留当前模型包。需要使用
@@ -504,7 +509,7 @@ Web UI 不提供基础模型包切换。
 **自 0.3.0 起的 API 与 SDK 兼容性：**模型、Collection 和 FaceSample 结果不再包含
 `model_version`；模型身份使用 `model_id`，人员库兼容性使用
 `embedding_contract_id`。自有客户端应取消对旧字段的依赖，使用随项目提供的
-Python SDK 时同步升级到 `0.3.1`。执行活体时，`liveness` 包含 `status`、
+Python SDK 时同步升级到 `0.3.2`。执行活体时，`liveness` 包含 `status`、
 `is_live`、`live_score` 三个核心字段，仅 `input_rejected` 额外包含 `reason`；未执行时省略该结果。对识别请求启用活体前，
 请了解[活体响应与错误规则](#检测识别和错误返回)。
 

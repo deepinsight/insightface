@@ -22,18 +22,19 @@ embeddings, modelos e índices podem permanecer na sua rede. Não é um substitu
 compatível com AWS e não implementa SigV4, IAM, Region ou semântica de recursos
 AWS.
 
-Versão atual: **0.3.1**, Linux x86_64.
+Versão atual: **0.3.2**, Linux x86_64.
 
 | Ambiente | Image |
 | --- | --- |
-| CPU | `ghcr.io/deepinsight/insightface-server:0.3.1-cpu` |
-| GPU NVIDIA | `ghcr.io/deepinsight/insightface-server:0.3.1-cuda12` |
+| CPU | `ghcr.io/deepinsight/insightface-server:0.3.2-cpu` |
+| GPU NVIDIA | `ghcr.io/deepinsight/insightface-server:0.3.2-cuda12` |
 
 As tags móveis `cpu` e `cuda12` indicam a versão estável mais recente de cada
 família. Não existe a tag ambígua `latest`. Consulte
 [Maintainer Guide — English](docs/maintainer-guide.md) para a política.
 
-**Novidades da 0.3.1 e atualização:** Server e o instalador executam como root; uma única montagem de modelos com escrita substitui a montagem separada de addons. O Compose cria o diretório quando necessário, sem configurar UID/GID ou permissões manualmente. Atualize também os ficheiros Compose e as suas sobreposições, preservando os caminhos de modelos, configuração e dados. Consulte os [passos de atualização](docs/user-guide.pt.md#atualizar-para-031).
+**A prova de vida na versão 0.3.2** aceita `"relaxed"` (0.80), `"standard"` (0.95) e `"strict"` (0.99). Se omitir `liveness_threshold`, o valor predefinido passa de `0.80` para `0.95`. Os valores numéricos já configurados mantêm-se.
+[Passos de atualização](docs/user-guide.pt.md#atualizar-para-032)
 
 Desde a 0.3.0 são suportados `raccoon_s`, `raccoon_l`, os seus manifestos, prova de vida opcional com instalação Web e imagens BMP. Desde essa versão, os resultados API e SDK omitem `model_version`. A prova de vida continua desativada até ser ativada.
 
