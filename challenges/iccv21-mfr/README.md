@@ -89,11 +89,11 @@ The globalised multi-racial testset contains 242,143 identities and 1,624,305 im
 
 ## Evaluation Metric
 
-For ``Mask`` set, TAR is measured on mask-to-nonmask 1:1 protocal, with FAR less than 0.0001(e-4).
+For ``Mask`` set, TAR is measured on mask-to-nonmask 1:1 protocol, with FAR less than 0.0001(e-4).
 
-For ``Children`` set, TAR is measured on all-to-all 1:1 protocal, with FAR less than 0.0001(e-4).
+For ``Children`` set, TAR is measured on all-to-all 1:1 protocol, with FAR less than 0.0001(e-4).
 
-For other sets, TAR is measured on all-to-all 1:1 protocal, with FAR less than 0.000001(e-6).
+For other sets, TAR is measured on all-to-all 1:1 protocol, with FAR less than 0.000001(e-6).
 
 Participants are ordered in terms of highest scores across two datasets: **TAR@Mask** and **TAR@MR-All**, by the formula of ``0.25 * TAR@Mask + 0.75 * TAR@MR-All``.
 
