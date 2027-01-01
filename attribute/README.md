@@ -2,7 +2,7 @@
 
 
 <div align="left">
-  <img src="https://raw.githubusercontent.com/nttstar/insightface-resources/refs/heads/master/images/logo3.jpg" width="320"/>
+  <img src="https://raw.githubusercontent.com/nttstar/insightface-resources/refs/heads/master/images/InsightFace-banner-800-v3.webp" width="600" alt="InsightFace"/>
 </div>
 
 

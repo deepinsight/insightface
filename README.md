@@ -2,10 +2,8 @@
 # InsightFace: 2D and 3D Face Analysis Project
 
 <div align="left">
-  <img src="https://raw.githubusercontent.com/nttstar/insightface-resources/refs/heads/master/images/insightface_logo.jpg_320x320.webp" width="240"/>
+  <img src="https://raw.githubusercontent.com/nttstar/insightface-resources/refs/heads/master/images/InsightFace-banner-800-v3.webp" width="600" alt="InsightFace"/>
 </div>
-
-InsightFace project is mainly maintained by [Jia Guo](mailto:guojia@insightface.ai) and [Jiankang Deng](https://jiankangdeng.github.io/). 
 
 For more information, please visit our website at [https://www.insightface.ai](https://www.insightface.ai)
 
@@ -93,7 +91,7 @@ of [ECCV-2022 WCPA Workshop](https://sites.google.com/view/wcpa2022), [paper](ht
 
 **`2021-11-30`**: [MFR-Ongoing](challenges/mfr) challenge launched(same with IFRT), which is an extended version of [iccv21-mfr](challenges/iccv21-mfr).
 
-**`2021-10-29`**: We achieved 1st place on the [VISA track](https://pages.nist.gov/frvt/plots/11/visa.html) of [NIST-FRVT 1:1](https://pages.nist.gov/frvt/html/frvt11.html) by using Partial FC (Xiang An, Jiankang Deng, Jia Guo).
+**`2021-10-29`**: We achieved 1st place on the [VISA track](https://pages.nist.gov/frvt/plots/11/visa.html) of [NIST-FRVT 1:1](https://pages.nist.gov/frvt/html/frvt11.html) by using Partial FC.
 
 **`2021-10-11`**: [Leaderboard](https://www.insightface.ai/mfr21) of [ICCV21 - Masked Face Recognition Challenge](challenges/iccv21-mfr) released. Video: [Youtube](https://www.youtube.com/watch?v=lL-7l5t6x2w), [Bilibili](https://www.bilibili.com/video/BV15b4y1h79N/).
 
@@ -119,7 +117,7 @@ Please start with our [python-package](python-package/), for testing detection, 
 ### ArcFace Video Demo
 
 
-[<img src=https://raw.githubusercontent.com/nttstar/insightface-resources/refs/heads/master/images/facerecognitionfromvideo.PNG width="760" />](https://www.youtube.com/watch?v=y-D1tReryGA&t=81s)
+[<img src=https://raw.githubusercontent.com/nttstar/insightface-resources/refs/heads/master/images/facerecognitionfromvideo-800.webp width="760" />](https://www.youtube.com/watch?v=y-D1tReryGA&t=81s)
 
 
 Please click the image to watch the Youtube video. For Bilibili users, click [here](https://www.bilibili.com/video/av38041494?from=search&seid=11501833604850032313).
@@ -165,7 +163,7 @@ We provide standard IJB and Megaface evaluation pipelines in [evaluation](recogn
 
 ### Pretrained Models
 
-**Please check [Model-Zoo](https://github.com/deepinsight/insightface/wiki/Model-Zoo) for more pretrained models.**
+Official pretrained models and model packs are available in the [InsightFace Model Zoo](https://github.com/deepinsight/insightface/releases/tag/model-zoo).
 
 ### Third-party Re-implementation of ArcFace
 
@@ -190,7 +188,7 @@ We provide standard IJB and Megaface evaluation pipelines in [evaluation](recogn
 ### Introduction
 
 <div align="left">
-  <img src="https://raw.githubusercontent.com/nttstar/insightface-resources/refs/heads/master/images/11513D05.jpg" width="640"/>
+  <img src="https://raw.githubusercontent.com/nttstar/insightface-resources/refs/heads/master/images/11513D05-800.webp" width="640"/>
 </div>
 
 In this module, we provide training data with annotation, network settings and loss designs for face detection training, evaluation and inference.
@@ -211,7 +209,7 @@ The supported methods are as follows:
 ### Introduction
 
 <div align="left">
-  <img src="https://raw.githubusercontent.com/nttstar/insightface-resources/refs/heads/master/images/thumb_sdunet.png" width="600"/>
+  <img src="https://raw.githubusercontent.com/nttstar/insightface-resources/refs/heads/master/images/thumb_sdunet-600.webp" width="600"/>
 </div>
 
 In this module, we provide datasets and training/inference pipelines for face alignment.
@@ -302,14 +300,3 @@ booktitle={CVPR},
 year={2019}
 }
 ```
-
-## Contributing
-
-Main contributors:
-
-- [Jia Guo](https://github.com/nttstar), ``guojia[at]gmail.com``
-- [Jiankang Deng](https://github.com/jiankangdeng) ``jiankangdeng[at]gmail.com``
-- [Xiang An](https://github.com/anxiangsir) ``anxiangsir[at]gmail.com``
-- [Jack Yu](https://github.com/szad670401) ``jackyu961127[at]gmail.com``
-- [Baris Gecer](https://barisgecer.github.io/) ``barisgecer[at]msn.com``
- ``
